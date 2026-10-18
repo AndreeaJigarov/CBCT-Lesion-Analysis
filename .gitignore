@@ -26,3 +26,7 @@ dist-ssr
 
 #BACKEND
 .venv
+storage/
+cbct.db
+__pycache__/
+**/__pycache__/
