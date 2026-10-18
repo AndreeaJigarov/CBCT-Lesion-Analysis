@@ -1,48 +1,49 @@
+"""The (fake) AI pipeline. The real model replaces the asyncio.sleep line later."""
 import asyncio
 
-import store
-from stomp import publish
+from domain.models import LABELS, STAGES
+from repository import scan_repository as repo
+from service.notification_service import publish
+from util.clock import now_iso
 
-STAGES = ["PREPROCESS", "DETECT", "SEGMENT", "CLASSIFY", "EXPLAIN"]
 STEPS = 5
-CLASSES = ["DC", "RC", "KCOT", "AME"]
 TASKS: dict[str, asyncio.Task] = {}
 
 
-def fake_result(scan):
-    label = next((c for c in CLASSES if c in scan["filename"].upper()), "AME")
-    probs = {c: 0.10 for c in CLASSES}
+def fake_result(scan: dict) -> dict:
+    label = next((c for c in LABELS if c in scan["filename"].upper()), "AME")
+    probs = {c: 0.10 for c in LABELS}
     probs[label] = 0.70
     return {
         "scan_id": scan["id"], "model_version": "stub-0.0.1",
         "classification": {"label": label, "probabilities": probs},
         "lesions": [{"id": 1, "bbox": [10, 10, 10, 60, 60, 60], "volume_mm3": 1530.2, "score": 0.88}],
         "artifacts": {"mask_url": None, "heatmap_url": None},
-        "completed_at": store.now_iso(),
+        "completed_at": now_iso(),
     }
 
 
 async def _update(scan, event, data, **fields):
     scan.update(fields)
-    store.save_scan(scan)               # DB first...
+    repo.save_scan(scan)                # DB first...
     await publish(event, scan, data)    # ...then notify
 
 
-async def enqueue(scan):
+async def enqueue(scan: dict):
     scan.update(status="QUEUED", stage=None, progress=0, error=None)
-    store.save_scan(scan)
+    repo.save_scan(scan)
     await publish("scan.queued", scan, {"status": "QUEUED"})
     TASKS[scan["id"]] = asyncio.create_task(run_pipeline(scan["id"]))
 
 
-def cancel(scan_id):
+def cancel(scan_id: str):
     task = TASKS.pop(scan_id, None)
     if task:
         task.cancel()
 
 
-async def run_pipeline(scan_id):
-    scan = store.get_scan(scan_id)
+async def run_pipeline(scan_id: str):
+    scan = repo.get_scan(scan_id)
     if scan is None:
         return
     try:
@@ -57,7 +58,7 @@ async def run_pipeline(scan_id):
                 pct = int((si * STEPS + step + 1) / total * 100)
                 await _update(scan, "scan.progress",
                               {"status": "RUNNING", "stage": stage, "progress": pct}, progress=pct)
-        store.set_result(scan_id, fake_result(scan))
+        repo.set_result(scan_id, fake_result(scan))
         await _update(scan, "scan.completed",
                       {"status": "SUCCEEDED", "result_url": f"/api/v1/scans/{scan_id}/result"},
                       status="SUCCEEDED", stage=None, progress=100)
