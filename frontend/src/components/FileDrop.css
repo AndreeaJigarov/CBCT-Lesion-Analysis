@@ -1,0 +1,28 @@
+
+.drop-file-box {
+  padding: 20px 12px;
+  text-align: center;
+  background: #171b20;
+  border: 1px dashed #454d58;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.drop-file-box:hover,
+.drop-file-box.dragging {
+  background: #1c232c;
+  border-color: #819ab8;
+}
+
+.drop-title {
+  margin: 0 0 7px;
+  color: #e5e7eb;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.drop-file-box p {
+  margin: 0;
+  color: #929ba7;
+  font-size: 12px;
+}

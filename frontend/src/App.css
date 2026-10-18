@@ -1,0 +1,67 @@
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+html, body, #root { width: 100%; margin: 0; }
+#root { min-height: 100vh; }
+
+body {
+  font-family: Arial, sans-serif;
+  color: #e5e7eb;
+  background: #080a0d;
+}
+
+button { font: inherit; }
+
+/* Top bar stays visible while the page scrolls */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 18px;
+  background: #111418;
+  border-bottom: 1px solid #292e35;
+}
+.topbar h1 { margin: 0; font-size: 17px; font-weight: 600; }
+.topbar-right { display: flex; align-items: center; gap: 16px; }
+.topbar-link { color: #9fc4fa; font-size: 13px; text-decoration: none; }
+.topbar-link:hover { text-decoration: underline; }
+
+.conn { padding: 4px 9px; border-radius: 4px; font-size: 12px; }
+.conn.on { color: #8bd5a5; background: #172c20; }
+.conn.off { color: #f1a0a0; background: #351c1c; }
+
+/* The viewer fills the screen below the top bar */
+.viewer-section {
+  height: calc(100dvh - 52px);
+  min-height: 420px;
+  background: #000;
+}
+
+/* Everything else is below: scroll down to reach it */
+.library {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 28px 24px 56px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  scroll-margin-top: 52px;
+}
+.library-head { display: flex; align-items: baseline; justify-content: space-between; }
+.library-head h2 { margin: 0; font-size: 18px; font-weight: 600; }
+
+.notice {
+  margin: 0;
+  padding: 9px;
+  color: #e9c58c;
+  background: #292319;
+  border: 1px solid #453722;
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+.muted { color: #929ba7; font-size: 12px; }

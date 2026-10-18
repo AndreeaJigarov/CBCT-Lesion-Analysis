@@ -1,0 +1,71 @@
+/* Three columns on wide screens, fewer on small ones */
+.scan-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+@media (max-width: 1100px) { .scan-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 700px)  { .scan-list { grid-template-columns: 1fr; } }
+
+.scan-list li {
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+  background: #171b20;
+  border: 1px solid #303640;
+  border-radius: 5px;
+}
+.scan-list li.selected { border-color: #779bc8; }
+
+.scan-main {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 0;
+  color: #e5e7eb;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.scan-name { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.scan-name strong { font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+
+.pill { flex-shrink: 0; padding: 4px 7px; color: #c3cad3; background: #292f38; border-radius: 4px; font-size: 11px; }
+.pill.QUEUED    { color: #e7c57e; background: #332b1c; }
+.pill.RUNNING   { color: #9fc4fa; background: #1b2b40; }
+.pill.SUCCEEDED { color: #8bd5a5; background: #193024; }
+.pill.FAILED    { color: #f0a0a0; background: #381f22; }
+.pill.CANCELLED { color: #aab2bd; background: #292f38; }
+
+.scan-progress { margin-top: 11px; }
+.bar { height: 4px; margin-bottom: 7px; overflow: hidden; background: #303640; border-radius: 4px; }
+.bar div { height: 100%; background: #779bc8; transition: width 0.3s; }
+
+.scan-error {
+  margin: 10px 0 0;
+  padding: 8px;
+  color: #f0a0a0;
+  background: #301d20;
+  border-radius: 4px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+/* margin-top: auto pushes the buttons to the card bottom, so cards in a row line up */
+.scan-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: auto; padding-top: 11px; }
+.scan-actions button {
+  padding: 5px 9px;
+  color: #cbd2dc;
+  background: #20252c;
+  border: 1px solid #3a424d;
+  border-radius: 4px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.scan-actions button:hover { background: #2b323b; }
