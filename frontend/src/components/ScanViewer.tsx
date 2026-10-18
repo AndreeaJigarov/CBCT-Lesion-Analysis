@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Niivue } from "@niivue/niivue";
 import { fileUrl, getResult, resolveUrl } from "../api/client";
 import type { Scan } from "../domain/type";
+import "./ScanViewer.css";
 
 type VolumeSpec = { url: string; name: string; colormap?: string; opacity?: number };
 
@@ -12,6 +13,7 @@ const MODES = [
   ["Sagittal", "sliceTypeSagittal"],
   ["3D", "sliceTypeRender"],
 ] as const;
+type ModeKey = (typeof MODES)[number][1];
 
 export default function ScanViewer({ scan }: { scan: Scan | null }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -19,6 +21,7 @@ export default function ScanViewer({ scan }: { scan: Scan | null }) {
   const [ready, setReady] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [mode, setModeState] = useState<ModeKey>("sliceTypeMultiplanar");
 
   const scanId = scan?.id;
   const filename = scan?.filename;
@@ -27,7 +30,7 @@ export default function ScanViewer({ scan }: { scan: Scan | null }) {
   // 1. Create the viewer once.
   useEffect(() => {
     if (nvRef.current || !canvasRef.current) return; // guard against React StrictMode double-run
-    const nv = new Niivue({ backColor: [0.05, 0.07, 0.09, 1] });
+    const nv = new Niivue({ backColor: [0, 0, 0, 1] });
     nvRef.current = nv;
     (async () => {
       await nv.attachToCanvas(canvasRef.current!);
@@ -65,23 +68,27 @@ export default function ScanViewer({ scan }: { scan: Scan | null }) {
     return () => { cancelled = true; };
   }, [ready, scanId, filename, done]);
 
-  const setMode = (key: (typeof MODES)[number][1]) => {
+  const setMode = (key: ModeKey) => {
     const nv = nvRef.current;
-    if (nv) nv.setSliceType(nv[key]);
+    if (!nv) return;
+    nv.setSliceType(nv[key]);
+    setModeState(key);
   };
 
   return (
     <div className="viewer">
       <div className="viewer-toolbar">
         {MODES.map(([label, key]) => (
-          <button key={key} onClick={() => setMode(key)} disabled={!scan}>{label}</button>
+          <button key={key} className={key === mode ? "active" : ""} onClick={() => setMode(key)} disabled={!scan}>
+            {label}
+          </button>
         ))}
         {scan && <span className="viewer-title">{scan.filename}</span>}
       </div>
 
       <div className="viewer-stage">
         <canvas ref={canvasRef} />
-        {!scan && <div className="viewer-overlay">Select a scan to view it.</div>}
+        {!scan && <div className="viewer-overlay">Select a scan to view it. Scroll down to upload or pick one.</div>}
         {scan && loading && <div className="viewer-overlay translucent">Loading volume…</div>}
         {scan && error && <div className="viewer-overlay">{error}</div>}
       </div>

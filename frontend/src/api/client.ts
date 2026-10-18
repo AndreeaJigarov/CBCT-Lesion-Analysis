@@ -9,7 +9,7 @@ export async function uploadFiles(
   const formData = new FormData();
   files.forEach((file) => formData.append('files', file));
 
-  const res = await api.post('/upload', formData, {
+  const res = await api.post('/scans', formData, {
     timeout: 0,
     onUploadProgress: (e) => {
       if (e.total) onProgress?.(Math.round((e.loaded / e.total) * 100))

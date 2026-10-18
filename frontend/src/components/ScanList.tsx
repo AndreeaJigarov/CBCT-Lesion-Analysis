@@ -1,4 +1,5 @@
 import type { Scan, Stage, Status } from "../domain/type";
+import './ScanList.css'
 
 const STATUS_LABEL: Record<Status, string> = {
   UPLOADED: "Uploaded", QUEUED: "Queued", RUNNING: "Running",
