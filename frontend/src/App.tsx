@@ -2,7 +2,9 @@ import { useState } from "react";
 import FileDrop from "./components/FileDrop";
 import ScanList from "./components/ScanList";
 import type { ApiError, Scan, UploadResponse } from "./domain/type";
+import { useScans } from "./hooks/useScans";
 import "./App.css";
+import ScanViewer from "./components/ScanViewer";
 
 export default function App() {
   const { scans, connected, upload, cancel, retry, remove } = useScans();
@@ -25,6 +27,8 @@ export default function App() {
 
   return (
     <div className="screen">
+      
+      <ScanViewer scan={selected} />
 
       <aside className="sidebar">
         <header>
@@ -46,8 +50,4 @@ export default function App() {
       </aside>
     </div>
   );
-}
-
-function useScans(): { scans: any; connected: any; upload: any; cancel: any; retry: any; remove: any; } {
-  throw new Error("Function not implemented.");
 }

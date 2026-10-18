@@ -43,13 +43,14 @@ export interface UploadResponse {
 
 export interface ScanList { items: Scan[]; total: number; page: number; page_size: number }
 
-export interface ScanEvent {
-  event: "scan.queued" | "scan.status_changed" | "scan.progress" | "scan.completed" | "scan.failed";
-  scan_id: string;
-  batch_id: string;
-  ts: string;
-  data: ScanData;
-}
+interface EventBase { scan_id: string; batch_id: string; ts: string }
+
+export type ScanEvent =
+  | (EventBase & { event: "scan.queued"; data: { status: "QUEUED" } })
+  | (EventBase & { event: "scan.status_changed"; data: { status: Status; stage: Stage | null } })
+  | (EventBase & { event: "scan.progress"; data: { status: "RUNNING"; stage: Stage; progress: number } })
+  | (EventBase & { event: "scan.completed"; data: { status: "SUCCEEDED"; result_url: string } })
+  | (EventBase & { event: "scan.failed"; data: { status: "FAILED"; error: { code: string; message: string } } });
 
 interface ScanData {
   status: Status; 
