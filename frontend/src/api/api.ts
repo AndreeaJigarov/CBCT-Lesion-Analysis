@@ -1,7 +1,9 @@
 import axiom, { AxiosError } from 'axios'
 import type { ScanList, ApiError, ApiErrorBody, Batch, Result, Scan, UploadResponse } from '../domain/type';
 
-const API_BASE_URL = 'http://localhost:8080/api/v1';
+export const API_BASE_URL = "http://localhost:8000/api";
+export const fileUrl = (id: string) => `${API_BASE_URL}/scans/${id}/file`;
+export const resolveUrl = (url: string) => new URL(url, API_BASE_URL).toString();
 
 const api = axiom.create({
   baseURL: API_BASE_URL,
