@@ -82,6 +82,12 @@ def get_file(scan_id: str):
         raise ApiError(404, "NOT_FOUND", "File not available")
     return path, scan["filename"]
 
+def get_mask(scan_id: str):
+    must_get(scan_id)
+    path = pipeline_service.MASKS / f"{scan_id}.nii.gz"
+    if not path.exists():
+        raise ApiError(404, "NOT_FOUND", "Mask not available")
+    return str(path)
 
 async def retry(scan_id: str) -> dict:
     scan = must_get(scan_id)
@@ -109,6 +115,7 @@ def delete(scan_id: str):
     path = repo.get_path(scan_id)
     if path:
         Path(path).unlink(missing_ok=True)
+        (pipeline_service.MASKS / f"{scan_id}.nii.gz").unlink(missing_ok=True)
     repo.delete_scan(scan_id)
 
 

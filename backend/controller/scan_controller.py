@@ -27,6 +27,9 @@ async def list_scans(status: str | None = None, batch_id: str | None = None,
 async def get_scan(scan_id: str):
     return scan_service.must_get(scan_id)
 
+@router.get("/scans/{scan_id}/mask")
+async def get_mask(scan_id: str):
+    return FileResponse(scan_service.get_mask(scan_id), media_type="application/gzip")
 
 @router.get("/batches/{batch_id}")
 async def get_batch(batch_id: str):
