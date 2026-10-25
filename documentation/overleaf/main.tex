@@ -1,0 +1,597 @@
+%latex model.tex
+%bibtex model
+%latex model.tex
+%latex model.tex
+%pdflatex model.tex
+
+%se poate lucra si online (de ex www.overleaf.com)
+
+
+\documentclass[runningheads,a4paper,11pt]{report}
+
+\usepackage{algorithmic}
+\usepackage{algorithm} 
+\usepackage{array}
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage{amssymb}
+\usepackage{amsthm}
+\usepackage{caption}
+\usepackage{comment} 
+\usepackage{epsfig} 
+\usepackage{fancyhdr}
+\usepackage[T1]{fontenc}
+\usepackage{geometry} 
+\usepackage{graphicx}
+\usepackage[colorlinks]{hyperref} 
+\usepackage[latin1]{inputenc}
+\usepackage{multicol}
+\usepackage{multirow} 
+\usepackage{rotating}
+\usepackage{setspace}
+\usepackage{subfigure}
+\usepackage{url}
+\usepackage{verbatim}
+\usepackage{xcolor}
+
+\geometry{a4paper,top=3cm,left=2cm,right=2cm,bottom=3cm}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[LE,RO]{Development of an AI-Based Decision Support System for Automated Detection and Classification of Maxillofacial Bone Tumors on CBCT}
+\fancyhead[RE,LO]{Team's name}
+\fancyfoot[RE,LO]{MIRPR 2020-2021}
+\fancyfoot[LE,RO]{\thepage}
+
+\renewcommand{\headrulewidth}{2pt}
+\renewcommand{\footrulewidth}{1pt}
+\renewcommand{\headrule}{\hbox to\headwidth{%
+  \color{lime}\leaders\hrule height \headrulewidth\hfill}}
+\renewcommand{\footrule}{\hbox to\headwidth{%
+  \color{lime}\leaders\hrule height \footrulewidth\hfill}}
+
+\hypersetup{
+pdftitle={artTitle},
+pdfauthor={name},
+pdfkeywords={pdf, latex, tex, ps2pdf, dvipdfm, pdflatex},
+bookmarksnumbered,
+pdfstartview={FitH},
+urlcolor=cyan,
+colorlinks=true,
+linkcolor=red,
+citecolor=green,
+}
+% \pagestyle{plain}
+
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{3}
+
+\linespread{1}
+
+% \pagestyle{myheadings}
+
+\makeindex
+
+
+\begin{document}
+
+\begin{titlepage}
+\sloppy
+
+\begin{center}
+BABE\c S BOLYAI UNIVERSITY, CLUJ NAPOCA, ROM\^ ANIA
+
+FACULTY OF MATHEMATICS AND COMPUTER SCIENCE
+
+\vspace{6cm}
+
+\Huge \textbf{Development of an AI-Based Decision Support System for Automated Detection and Classification of Maxillofacial Bone Tumors on CBCT}
+
+\vspace{1cm}
+
+\normalsize -- MIRPR report --
+
+\end{center}
+
+
+\vspace{5cm}
+
+\begin{flushright}
+\Large{\textbf{Team members}}\\
+Jigarov Andreea-Iuliana, Computer Science in English, 934,andreea.jigarov@stud.ubbcluj.ro\\
+Codrin Parmac, Computer Science, 242, codrin.parmac@stud.ubbcluj.ro
+
+\end{flushright}
+
+\vspace{4cm}
+
+\begin{center}
+2026-2027
+\end{center}
+
+\end{titlepage}
+
+\pagenumbering{gobble}
+
+\begin{abstract}
+	We present a decision-support system for maxillofacial bone lesions on CBCT volumes: localisation, segmentation and classification into four types (DC, RC, KCOT, AME), using the DOLCHID dataset. Manual interpretation is slow and error-prone because different lesions look alike. We plan to compare several intelligent methods (CNN-based, e.g. nnU-Net, and hybrid CNN-Transformer). In this first stage we built the core application: upload, asynchronous processing with real-time progress, and a result view, with a hard-coded prediction that the best model will replace. 
+    In the second stage we trained a 3D U-Net that segments the lesion with a test Dice of 0.64 and locates it correctly in 89\% of the test scans.
+
+    \begin{center}
+		\includegraphics[width=\textwidth]{figures/app_screenshot.jpeg}
+	\end{center}
+    
+	
+\end{abstract}
+
+
+\tableofcontents
+
+\newpage
+
+\listoftables
+\listoffigures
+\listofalgorithms
+
+\newpage
+
+\setstretch{1.5}
+
+
+
+\newpage
+
+\pagenumbering{arabic}
+
+
+ 
+
+
+\chapter{Introduction}
+\label{chapter:introduction}
+
+\section{What? Why? How?}
+\label{section:what}
+
+Motivate and abstractly describe the problem you are addressing and how you are addressing it. 
+\begin{itemize}
+	\item What is the (scientific) problem? - A system that takes a CBCT volume and returns the suspicious region, its 3D outline, the most likely lesion type with class probabilities, and a visual explanation.
+	\item Why is it important? - Jaw lesions are hard to tell apart (for example keratocystic odontogenic tumour versus ameloblastoma), because different lesions can look very similar on imaging. Reading a CBCT volume of hundreds of slices needs time and experience, and the result can vary from one reader to another. No simple rule maps voxel intensities and shape to lesion type, so an algorithm learned from expert-labelled examples is needed. An automatic system can save time and act as a second opinion for the physician. 
+	\item What is your basic approach? - A web application (React), a backend (FastAPI) and an AI module.
+\end{itemize}
+
+A short discussion of how it fits into related work in the area is also desirable. Summarize the objectives of the current thesis and the basic results and conclusions that you will present. 
+
+
+\section{Paper structure and original contribution(s)}
+\label{section:structure}
+
+The research presented in this paper advances the theory, design, and implementation of several particular models. 
+
+The contributions of this stage are: (1) a formal definition of the problem and of the evaluation metrics; (2) a review of four relevant works; (3) a working application with a simulated prediction and a stable interface between the frontend and the backend, so a real model can be plugged in later.
+
+Chapter 2 defines the problem, Chapter 3 reviews related work, Chapter 4 outlines the approach, Chapter 5 describes the application and Chapter 6 concludes.
+\chapter{Scientific Problem}
+\label{section:scientificProblem}
+
+
+\section{Problem definition}
+\label{section:problemDefinition}
+
+A physician receives a CBCT examination, a 3D volume of hundreds of slices, and must find the lesion, delimit it and decide its type. Our system acts as an assistant: it marks the region, outlines it, proposes a type with probabilities and shows what drove the decision. The final decision stays with the physician. Users: dentists, radiologists, oral and maxillofacial surgeons.
+
+\textbf{Input:} a CBCT volume $V$ of size $H \times W \times D$ (NIfTI, NRRD or DICOM).
+
+\textbf{Output:}
+\begin{itemize}
+	\item bounding boxes $(x_0, y_0, z_0, x_1, y_1, z_1)$ with confidence scores;
+	\item a binary mask $M \in \{0,1\}^{H \times W \times D}$ of the lesion;
+	\item class probabilities $p \in [0,1]^4$ with $\sum_c p_c = 1$ over \{DC, RC, KCOT, AME\} (dentigerous cyst, radicular cyst, keratocystic odontogenic tumour, ameloblastoma); the predicted class is the one with the highest probability;
+	\item a relevance map for explanation.
+\end{itemize}
+
+\textbf{Why an intelligent algorithm.} The mapping from image to lesion type cannot be written as explicit rules and must be learned from labelled data. Advantage: speed and consistency. Disadvantage: small dataset, risk of overfitting, limited generalisation.
+
+\textbf{Data.} DOLCHID : CBCT volumes paired with histopathology images, four lesion subtypes, expert-verified labels and segmentation annotations. It contains no malignant cases.
+
+\textbf{Performance} is measured with: Dice, HD95 and ASSD for segmentation; IoU, recall and precision for detection; accuracy, macro-F1, per-class sensitivity and specificity, AUC and calibration error (ECE) for classification; inference time and model size for efficiency. Data splits are made at patient level.
+
+\textbf{Limitations.} No malignant cases (we classify four lesion types, not benign/malignant), no external test set, and the system is an academic prototype, not a medical device.
+
+
+
+
+\chapter{State of the art/Related work}
+\label{chapter:stateOfArt}
+
+
+\textbf{Liu et al. \cite{liu2024jaw}} classify and segment five jaw lesion types on 368 CBCT scans with a modified nnU-Net (accuracy 0.891, Dice 87.2\%, ASSD 1.359 mm, 40 s per scan). Code and data are not stated as available. Our work targets four lesion types on a public dataset, compares several methods and adds explainability.
+
+\textbf{Zhang et al. \cite{zhang2025review}} review 12 deep learning studies on jaw cysts and tumours (YOLO for detection; VGG, ResNet and Inception for classification; U-Net and Mask R-CNN for segmentation). Being a review, it provides no model. We use it as a map of the methods and results reported in the field.
+
+\textbf{Chen et al. \cite{chen2024transunet}} extend TransUNet to 3D on top of nnU-Net, with Transformers in the encoder and decoder (for example Dice 88.11 versus 87.33 for nnU-Net on Synapse). They use non-dental CT and MRI data. Code: github.com/Beckschen/3D-TransUNet. We use it as a reference for comparing CNN and hybrid models on jaw lesions.
+
+\textbf{Huang et al. \cite{huang2025dolchid}} release DOLCHID, the dataset we use (CBCT plus histopathology, four subtypes). They provide PyTorch feature-fusion baselines on GitHub and the data on figshare, but report no performance results; we will provide them.
+
+\textbf{Useful tools and technologies:} PyTorch, nnU-Net, nibabel, SimpleITK, 3D Slicer; for the application FastAPI, SQLAlchemy, SQLite, React, Vite.
+
+
+\chapter{Investigated approach}
+\label{chapter:proposedApproach}
+
+Describe your approach!
+
+Describe in reasonable detail the algorithm you are using to address this problem. A psuedocode description of the algorithm you are using is frequently useful. Trace through a concrete example, showing how your algorithm processes this example. The example should be complex enough to illustrate all of the important aspects of the problem but simple enough to be easily understood. If possible, an intuitively meaningful example is better than one with meaningless symbols.
+
+\section{Lesion segmentation (3D U-Net)}
+\label{section:segmentation}
+
+The first AI component locates the lesion: given a CBCT volume, it outputs a binary mask $M$ of the lesion. The centre of this mask is later used to crop the region given to the classification model, so the complete system does not need a manual annotation when a new scan is analysed.
+
+\subsection{Preprocessing}
+\label{section:segPreprocessing}
+
+The DOLCHID volumes have isotropic voxels of 0.3 mm and about $512^3$ voxels each (around 160 MB compressed), which is too large to train a 3D network on a free GPU. Each volume and its mask were therefore transformed as follows:
+\begin{enumerate}
+	\item \textbf{Intensity normalisation:} intensities are clipped to the 1st and 99th percentiles of the volume (removing noise and metal artefacts) and scaled linearly to $[0,1]$.
+	\item \textbf{Resampling} to isotropic 1.2 mm voxels with trilinear interpolation (4 times coarser on each axis).
+	\item \textbf{Padding or cropping} symmetrically to $128 \times 128 \times 128$ voxels, i.e. a field of view of $153.6$ mm, which covers the whole jaw.
+	\item \textbf{Mask:} resampled the same way and binarised with a threshold of 0.5, so it stays aligned with the image.
+\end{enumerate}
+After preprocessing, all 262 masks still contain the lesion (no lesion was lost through downsampling). The data was read directly from the dataset archive and the reduced volumes were stored as compressed NumPy files.
+
+\subsection{Model}
+\label{section:segModel}
+
+We use a 3D U-Net \cite{cicek2016unet3d} from the MONAI library \cite{cardoso2022monai}. The encoder reduces the volume four times (strides of 2) with 16, 32, 64, 128 and 256 feature channels and learns \emph{what} is in the image; the decoder upsamples it back to the input size and, through skip connections from the encoder, recovers \emph{where} the structures are. Each level uses two residual units. The output is one value (logit) per voxel; after a sigmoid, voxels with probability above 0.5 are labelled as lesion. The network has 4.8 million parameters and is trained from scratch.
+
+We chose the U-Net because it is the standard architecture for medical image segmentation, it works well with few training examples thanks to the skip connections, and it trains in minutes on a free GPU. It serves as the baseline for the stronger models (nnU-Net, Transformer-based models) planned for the next stages.
+
+\textbf{Loss function.} The lesion occupies a small fraction of the volume, so a per-voxel loss alone would favour predicting only background. We use the sum of the Dice loss and the binary cross-entropy (BCE):
+\[
+\mathcal{L} = \underbrace{1 - \frac{2\sum_i p_i g_i}{\sum_i p_i + \sum_i g_i}}_{\text{Dice loss}} \; \underbrace{- \frac{1}{N}\sum_i \left[ g_i \log p_i + (1-g_i)\log(1-p_i) \right]}_{\text{BCE}},
+\]
+where $p_i$ is the predicted probability and $g_i \in \{0,1\}$ the expert label of voxel $i$, over all $N$ voxels.
+
+\textbf{Training} is summarised in Algorithm \ref{alg:segTraining}. To reduce overfitting, every training volume is randomly mirrored left-right and its brightness is scaled by a random factor in $[0.9, 1.1]$. After each epoch the model is evaluated on a separate validation set and the version with the best validation Dice is kept.
+
+\begin{algorithm}
+	\caption{Training of the segmentation model}
+	\label{alg:segTraining}
+	\begin{algorithmic}
+		\STATE \textbf{Input:} training set $T$, validation set $V$, number of epochs $E$
+		\STATE $best \leftarrow -1$
+		\FOR{$e = 1$ TO $E$}
+			\FOR{each batch $(x, g)$ of 2 volumes from $T$ in random order}
+				\STATE with probability 0.5 mirror $x$ and $g$ left-right
+				\STATE $x \leftarrow x \cdot s$, with $s$ drawn uniformly from $[0.9, 1.1]$
+				\STATE $p \leftarrow \text{UNet}(x)$; compute $\mathcal{L}(p, g)$
+				\STATE update the weights with AdamW
+			\ENDFOR
+			\STATE $d \leftarrow$ mean Dice of the thresholded predictions on $V$
+			\IF{$d > best$}
+				\STATE $best \leftarrow d$; save the model
+			\ENDIF
+		\ENDFOR
+		\STATE \textbf{Output:} the saved model with the best validation Dice
+	\end{algorithmic}
+\end{algorithm}
+
+\textbf{Example.} Scan KCOT\_72 (a keratocystic odontogenic tumour in the mandible) is reduced from $512^3$ voxels at 0.3 mm to $128^3$ voxels at 1.2 mm. The trained network outputs a probability for each of its $\approx 2.1$ million voxels; thresholding at 0.5 gives a single connected region in the mandibular body. Compared with the expert mask, the overlap is Dice = 0.94 (Figure \ref{fig:segExamples}, right), and the centre of the predicted region lies inside the real lesion, so this scan counts as correctly located.
+
+
+\chapter{Application (Study case)}
+\label{chapter:application}
+
+
+\section{App's description  and the main functionalities}
+\label{section:appDescription}
+
+The application lets users upload one or several CBCT volumes and follow their processing in real time.
+\begin{itemize}
+	\item Upload of multiple files (.nii, .nii.gz, .nrrd, .dcm, max 500 MB each). Invalid files are rejected with a reason, valid ones are accepted.
+	\item Asynchronous processing in five stages (PREPROCESS, DETECT, SEGMENT, CLASSIFY, EXPLAIN) with progress updates.
+	\item Scan list (filter by status and batch, pagination) and result per scan.
+	\item Download of the original file, cancel, retry and delete.
+	\item Data persists across server restarts.
+\end{itemize}
+\textbf{Simulated part.} The class is read from the file name (DC, RC, KCOT or AME; default AME). A file name containing ``fail'' makes the SEGMENT stage fail, to test error handling. File contents are not read.
+
+
+\begin{figure}[htbp]
+	\centering
+	\includegraphics[width=0.75\textwidth]{figures/app_screenshot.jpeg}
+	\caption{Application flow: from upload to result.}
+	\label{fig:flow}
+\end{figure}
+
+
+
+\section{App's design}
+\label{section:appDesign}
+
+The application has three parts:
+\begin{itemize}
+	\item a \textbf{web interface}, where the user uploads the volumes and sees the progress and the result;
+	\item a \textbf{backend}, which stores the files and the state of every analysis, runs the processing in the background and notifies the interface in real time;
+	\item an \textbf{AI module}, which will produce the real prediction (simulated for now).
+\end{itemize}
+
+The interface talks to the backend through a REST interface (for actions and data) and through WebSocket events (for live progress). The backend is organised in layers: the controller receives the requests, the service holds the rules of the application and the pipeline, and the repository is the only part that accesses the database. The database is the source of truth; real-time events are only notifications sent after the state is saved. This keeps the interface between frontend and backend stable, so the AI module can be replaced without changes to the rest.
+
+\section{Implementation}
+\label{section:appImplementation}
+
+\begin{itemize}
+	\item \textbf{Backend:} Python, FastAPI, uvicorn;
+	\item \textbf{Database:} SQLite through SQLAlchemy (PostgreSQL can be used later);
+	\item \textbf{Real-time updates:} STOMP over WebSocket;
+	\item \textbf{Frontend:} React, Vite, TypeScript, axios;
+	\item \textbf{AI} PyTorch, MONAI, nibabel; nnU-Net planned.
+\end{itemize}
+
+
+
+\section{Testing of the codebase}
+\label{section:appTesting}
+
+Asserts, unitTestings, coverage, etc.
+
+
+\section{Numerical validation}
+\label{section:numericalValidation}
+
+Explain the experimental methodology and the numerical results obtained with your approach and the state of art approache(s).
+
+Try to perform a comparison of several approaches.
+
+Statistical validation of the results.
+
+
+\subsection{Methodology}
+\label{section:methodology}
+
+\begin{itemize}
+	\item What are criteria you are using to evaluate your method? 
+	\item What specific hypotheses does your experiment test? Describe the experimental methodology that you used. 
+	\item What are the dependent and independent variables? 
+	\item What is the training/test data that was used, and why is it realistic or interesting? Exactly what performance data did you collect and how are you presenting and analyzing it? Comparisons to competing methods that address the same problem are particularly useful.
+\end{itemize}
+
+\subsubsection{Segmentation}
+
+\textbf{Criteria.} Two metrics are computed on each test scan, using the predicted mask $P$ and the expert mask $G$:
+\begin{itemize}
+	\item \textbf{Dice coefficient}, $\text{Dice}(P,G) = \frac{2|P \cap G|}{|P| + |G|} \in [0,1]$, the overlap between the predicted and the expert outline (1 = perfect);
+	\item \textbf{Hit rate}, the percentage of scans in which the centre of mass of the largest connected component of $P$ lies inside $G$. This measures whether the lesion is found in the right place, which is what the classifier needs to crop the correct region.
+\end{itemize}
+Voxel accuracy is not used: since the lesion is a very small part of the volume, a model predicting only background would still reach about 99.9\% accuracy.
+
+\textbf{Hypothesis.} A 3D U-Net trained from scratch on a small subset (100 scans) at reduced resolution can locate the lesion reliably enough to drive the classification step, even if its outlines are less precise than those of state-of-the-art full-resolution models.
+
+\textbf{Variables.} Independent: the model and its hyperparameters (Table \ref{tab:segHyper}), the size of the training set, and the lesion class. Dependent: Dice and hit rate.
+
+\textbf{Data split.} Both team members use the same split file (\texttt{folds.csv}): the 262 cases are divided into 5 folds stratified by lesion class (random seed 42), with one scan per case. Fold 0 is the test set (53 scans) for both the segmentation and the classification model, so their results refer to the same scans. Fold 1 (53 scans) is the validation set used to select the best epoch. For this small-data stage, 100 training scans were drawn, stratified by class, from the remaining 156 scans of folds 2--4. The test scans were used only once, for the final evaluation.
+
+\begin{table}[htbp]
+	\caption{Hyperparameters of the segmentation model.}
+	\label{tab:segHyper}
+	\begin{center}
+		\begin{tabular}{p{220pt}l}
+			\textbf{Parameter} & \textbf{Value} \\
+			\hline\hline
+			Input size / voxel spacing & $128^3$ / 1.2 mm \\
+			Architecture & 3D U-Net, channels 16--256, 2 residual units \\
+			Parameters & 4.8 M (from scratch) \\
+			Loss & Dice + BCE \\
+			Optimiser & AdamW, learning rate $10^{-3}$, weight decay $10^{-5}$ \\
+			Batch size / epochs & 2 / 100 \\
+			Augmentation & left-right flip ($p=0.5$), brightness $\times[0.9, 1.1]$ \\
+			Model selection & best validation Dice \\
+			Decision threshold & 0.5 \\
+			Precision & mixed (float16) \\
+		\end{tabular}
+	\end{center}
+\end{table}
+
+
+\subsection{Data}
+\label{section:data}
+
+Describe the used data.
+
+\textbf{Source.} We use DOLCHID \cite{huang2025dolchid}, released publicly on figshare by its authors. It contains 262 CBCT volumes in NIfTI format, each with an expert segmentation mask of the lesion and a lesion subtype confirmed by histopathology. The data is used only for this academic project; it is not redistributed and is stored only in the team members' private storage.
+
+\textbf{Exploratory analysis.} The volumes have about $510 \times 506 \times 495$ voxels on average (between 210 and 521 slices) and an isotropic spacing of 0.3 mm. All 262 scans have a segmentation mask. The classes are imbalanced and the lesion size differs strongly between classes (Table \ref{tab:dataStats}): radicular cysts are about 10 times smaller than ameloblastomas.
+
+\begin{table}[htbp]
+	\caption{DOLCHID: number of scans and median lesion volume per class.}
+	\label{tab:dataStats}
+	\begin{center}
+		\begin{tabular}{lccc}
+			\textbf{Class} & \textbf{Scans} & \textbf{Median lesion volume (mm$^3$)} & \textbf{Equivalent sphere diameter (mm)} \\
+			\hline\hline
+			AME (ameloblastoma) & 72 & 18\,631 & 32.9 \\
+			KCOT (keratocystic odontogenic tumour) & 92 & 11\,683 & 28.2 \\
+			DC (dentigerous cyst) & 44 & 4\,902 & 21.1 \\
+			RC (radicular cyst) & 54 & 1\,792 & 15.1 \\
+			\hline
+			Total & 262 & & \\
+		\end{tabular}
+	\end{center}
+\end{table}
+
+\subsection{Results}
+\label{section:results}
+
+Present the quantitative results of your experiments. Graphical data presentation such as graphs and histograms are frequently better than tables. What are the basic differences revealed in the data. Are they statistically significant?
+
+\subsubsection{Segmentation}
+
+Figure \ref{fig:segCurve} shows the training process. During the first 29 epochs the model predicts only background (validation Dice 0), because the lesion is a very small part of the volume; afterwards it starts detecting lesions and the validation Dice reaches a plateau of about 0.65. The best validation Dice (0.682) was obtained at epoch 85, and this model was evaluated on the test set.
+
+\begin{figure}[htbp]
+	\centering
+	\includegraphics[width=0.85\textwidth]{figures/seg_unet_learning_curve.png}
+	\caption{Training loss and validation Dice per epoch for the 3D U-Net. The dashed line marks the epoch with the best validation Dice, whose model was used for testing.}
+	\label{fig:segCurve}
+\end{figure}
+
+\begin{table}[htbp]
+	\caption{Segmentation results on the test set (fold 0, 53 scans).}
+	\label{tab:segResults}
+	\begin{center}
+		\begin{tabular}{lccc}
+			\textbf{Class} & \textbf{Test scans} & \textbf{Dice (mean)} & \textbf{Hit rate} \\
+			\hline\hline
+			AME & 15 & 0.662 & 93.3\% (14/15) \\
+			DC & 9 & 0.677 & 100\% (9/9) \\
+			KCOT & 18 & 0.757 & 94.4\% (17/18) \\
+			RC & 11 & 0.406 & 63.6\% (7/11) \\
+			\hline
+			\textbf{All} & 53 & \textbf{0.644 $\pm$ 0.299} & \textbf{88.7\% (47/53)} \\
+		\end{tabular}
+	\end{center}
+\end{table}
+
+On the test set the model reaches a mean Dice of $0.644 \pm 0.299$ and locates the lesion correctly in 47 of the 53 scans (Table \ref{tab:segResults}). The best results are obtained for KCOT, the weakest for RC. A first run with an independently generated split (same seed, different fold assignment) gave very similar values (Dice 0.658, hit rate 88.7\%), which suggests the result does not depend on a particular choice of test scans.
+
+\begin{figure}[htbp]
+	\centering
+	\includegraphics[width=\textwidth]{figures/seg_unet_test_examples.png}
+	\caption{The two worst and the two best test cases, on the slice with the largest lesion area. Red: expert mask; green: model prediction.}
+	\label{fig:segExamples}
+\end{figure}
+
+Figure \ref{fig:segExamples} shows correctly and incorrectly predicted examples. In KCOT\_78 and KCOT\_72 (Dice 0.93 and 0.94) the predicted outline almost coincides with the expert one. In AME\_47 the lesion is small and lies next to a metal implant whose artefacts (bright streaks) distort the image, and the model finds nothing. In KCOT\_8 the model marks a small region on the opposite side of the mandible and misses the real lesion (a false detection).
+
+
+\subsection{Discussion}
+\label{section:discussion}
+
+\begin{itemize}
+	\item Is your hypothesis supported? 
+	\item What conclusions do the results support about the strengths and weaknesses of your method compared to other methods? 
+	\item How can the results be explained in terms of the underlying properties of the algorithm and/or the data. 
+\end{itemize}
+
+\subsubsection{Segmentation}
+
+The hypothesis is supported for localisation: with only 100 training scans, a reduced resolution and about 12 minutes of training, the model finds the lesion in 89\% of the test scans, which is enough for the classifier to receive the correct region in most cases. The outline quality (Dice 0.64) is clearly below the 87.2\% reported by Liu et al. \cite{liu2024jaw} with a modified nnU-Net. The two results are not directly comparable (different dataset and lesion types, 368 scans, full resolution), and a systematic comparison is planned for the next stage.
+
+The differences between classes follow lesion size (Table \ref{tab:dataStats}). Radicular cysts have a median volume of about 1\,800 mm$^3$; at 1.2 mm this is only about 1\,000 voxels, so a few misclassified border voxels strongly lower the Dice, and small cysts can be missed completely. The large standard deviation (0.299) comes mainly from the six scans in which the lesion was not found (Dice close to 0), not from generally imprecise outlines. The main failure causes are small lesions, metal artefacts and false detections in other bone regions.
+
+\textbf{Limitations.} One split and one training run (no cross-validation yet); a reduced resolution, which loses detail at lesion borders; only 100 of the 209 available training scans; and the class differences are not tested statistically (9--18 test scans per class).
+
+\textbf{Next steps.} 5-fold cross-validation on all training scans, reported as mean $\pm$ standard deviation; keeping only the largest connected component of the prediction to remove false detections; and stronger models, nnU-Net or U-Mamba2 and the Transformer-based SwinUNETR, compared with this baseline.
+
+
+
+\chapter{Conclusion and future work}
+\label{chapter:concl}
+
+Try to emphasise the strengths and the weaknesses of your approach.
+What are the major shortcomings of your current method? For each shortcoming, propose additions or enhancements that would help overcome it. 
+
+Briefly summarize the important results and conclusions presented in the paper. 
+
+\begin{itemize}
+	\item What are the most important points illustrated by your work? 
+	\item How will your results improve future research and applications in the area? 
+\end{itemize}
+
+
+\chapter{Latex examples}
+
+Item example: 
+
+\begin{itemize}
+	\item content of item1
+ 	\item content of item2
+ 	\item content of item3
+\end{itemize}
+
+
+
+Figure example 
+
+$\ldots$ (see Figure \ref{swarmsize})
+
+\begin{figure}[htbp]
+	\centerline{\includegraphics{Fig/FitEvol.eps}}  
+	\caption{The evolution of the swarm size during the GA generations. This results were obtained for the $f_2$ test function with 5 dimensions.}
+	\label{swarmsize}
+\end{figure}
+
+
+Table example: (see Table \ref{tab3PSO})
+
+
+\begin{table}[htbp]
+	\caption{The parameters of the PSO algorithm (the micro level algorithm) used to compute the fitness of a GA chromosome.}
+	\label{tab3PSO}
+		\begin{center}
+			\begin{tabular}{p{220pt}c}
+
+				\textbf{Parameter}& \textbf{Value} \\
+				\hline\hline
+ 				Number of generations& 50 \\
+ 				Number of function evaluations/generation& 10 \\
+ 				Number of dimensions of the function to be optimized& 5 \\
+ 				Learning factor $c_{1}$& 2 \\
+ 				Learning factor $c_{2}$ & 1.8\\
+ 				Inertia weight& 0.5 + $\frac{rand()}{2}$\\
+		
+			\end{tabular}
+		\end{center}
+\end{table}
+
+Algorithm example 
+
+$\ldots$ (see Algorithm \ref{NGalg}).
+
+
+\algsetup{indent=1em, linenosize=\footnotesize}
+
+\begin{algorithm}
+	\caption{SGA - Spin based Genetic AQlgorithm}
+	\label{NGalg}
+		\begin{algorithmic}
+
+
+			\STATE \textbf{BEGIN}
+  		\STATE @ Randomly create the initial GA population.
+  		\STATE @ Compute the fitness of each individual.
+  		\FOR{i=1 TO NoOfGenerations}
+  			\FOR{j=1 TO PopulationSize}
+  				\STATE p $\leftarrow$ RandomlySelectParticleFromGrid();
+  				\STATE n $\leftarrow$ RandomlySelectParticleFromNeighbors(p);
+  				\STATE @ Crossover(p, n, off);
+  				\STATE @ Compute energy $\Delta H$
+  				\IF {$\Delta H$ satisfy the Ising condition}
+  					\STATE @ Replace(p,off);
+  				\ENDIF
+  			\ENDFOR
+  		\ENDFOR
+  		\STATE \textbf{END}
+\end{algorithmic}
+\end{algorithm}
+
+
+\begin{thebibliography}{9}
+
+\bibitem{liu2024jaw} W. Liu et al., Automatic classification and segmentation of multiclass jaw lesions in cone-beam CT using deep learning, Dentomaxillofacial Radiology, 53(7), 439-446, 2024. DOI 10.1093/dmfr/twae028.
+
+\bibitem{zhang2025review} B. Zhang et al., Deep learning for imaging diagnosis of jaw cystic lesions and maxillofacial tumors: A narrative review, Journal of International Medical Research, 53(12), 2025. DOI 10.1177/03000605251404778.
+
+\bibitem{chen2024transunet} J. Chen et al., TransUNet: Rethinking the U-Net architecture design for medical image segmentation through the lens of transformers, Medical Image Analysis, 97, 2024. arXiv 2310.07781.
+
+\bibitem{huang2025dolchid} Z. Huang et al., Dental Odontogenic Lesion CBCT and Histopathology Integrated Dataset (DOLCHID), figshare, 2025. DOI 10.6084/m9.figshare.30156622.
+
+\bibitem{cicek2016unet3d} \"O. \c{C}i\c{c}ek, A. Abdulkadir, S. S. Lienkamp, T. Brox, O. Ronneberger, 3D U-Net: Learning dense volumetric segmentation from sparse annotation, MICCAI 2016, LNCS 9901, 424-432. arXiv 1606.06650.
+
+\bibitem{cardoso2022monai} M. J. Cardoso et al., MONAI: An open-source framework for deep learning in healthcare, arXiv 2211.02701, 2022.
+
+\end{thebibliography}
+
+\end{document}
