@@ -1,0 +1,116 @@
+case_id,patient,top,jaw,segments,n_segments,label,orig_shape,spacing_mm,new_shape,lesion_mm3,lesion_vox_new,fold
+mand_P1,P1,Segmentari-CBCT-mand,mand,ameloblastom,1,AME,"(np.int64(575), np.int64(575), np.int64(433))","(np.float64(0.4), np.float64(0.4), np.float64(0.4))","(192, 192, 144)",18833.2,10926,3
+mand_P102,P102,Segmentari-CBCT-mand,mand,kco,1,KCOT,"(np.int64(575), np.int64(575), np.int64(433))","(np.float64(0.4), np.float64(0.4), np.float64(0.4))","(192, 192, 144)",9232.2,5349,4
+mand_P113,P113,Segmentari-CBCT-mand,mand,kco,1,KCOT,"(np.int64(575), np.int64(575), np.int64(433))","(np.float64(0.4), np.float64(0.4), np.float64(0.4))","(192, 192, 144)",17738.8,10326,3
+mand_P114,P114,Segmentari-CBCT-mand,mand,kco,1,KCOT,"(np.int64(575), np.int64(575), np.int64(433))","(np.float64(0.4), np.float64(0.4), np.float64(0.4))","(192, 192, 144)",1220.3,695,4
+mand_P119,P119,Segmentari-CBCT-mand,mand,odontom,1,ODONTOMA,"(np.int64(575), np.int64(575), np.int64(433))","(np.float64(0.4), np.float64(0.4), np.float64(0.4))","(192, 192, 144)",302.3,177,0
+mand_P121,P121,Segmentari-CBCT-mand,mand,odontom,1,ODONTOMA,"(np.int64(575), np.int64(575), np.int64(433))","(np.float64(0.4), np.float64(0.4), np.float64(0.4))","(192, 192, 144)",550.3,327,1
+mand_P123,P123,Segmentari-CBCT-mand,mand,odontom,1,ODONTOMA,"(np.int64(501), np.int64(501), np.int64(501))","(np.float64(0.2), np.float64(0.2), np.float64(0.2))","(84, 84, 84)",1174.8,689,3
+mand_P127,P127,Segmentari-CBCT-mand,mand,odontom,1,ODONTOMA,"(np.int64(575), np.int64(575), np.int64(433))","(np.float64(0.4), np.float64(0.4), np.float64(0.4))","(192, 192, 144)",1802.9,1058,4
+mand_P132,P132,Segmentari-CBCT-mand,mand,odontom,1,ODONTOMA,"(np.int64(575), np.int64(575), np.int64(433))","(np.float64(0.4), np.float64(0.4), np.float64(0.4))","(192, 192, 144)",1549.1,888,2
+mand_P1396,P1396,Segmentari-CBCT-mand,mand,kco; chist dentiger,2,MIXED,"(np.int64(575), np.int64(575), np.int64(433))","(np.float64(0.4), np.float64(0.4), np.float64(0.4))","(192, 192, 144)",4757.6,2786,0
+mand_P1400,P1400,Segmentari-CBCT-mand,mand,kco; kco,2,KCOT,"(np.int64(575), np.int64(575), np.int64(433))","(np.float64(0.4), np.float64(0.4), np.float64(0.4))","(192, 192, 144)",26736.3,15513,1
+mand_P1411,P1411,Segmentari-CBCT-mand,mand,chist radicular,1,RC,"(np.int64(575), np.int64(575), np.int64(433))","(np.float64(0.4), np.float64(0.4), np.float64(0.4))","(192, 192, 144)",2072.0,1210,2
+mand_P1464,P1464,Segmentari-CBCT-mand,mand,kco,1,KCOT,"(np.int64(575), np.int64(575), np.int64(433))","(np.float64(0.4), np.float64(0.4), np.float64(0.4))","(192, 192, 144)",16332.0,9475,3
+mand_P1473,P1473,Segmentari-CBCT-mand,mand,chist radicular,1,RC,"(np.int64(575), np.int64(575), np.int64(433))","(np.float64(0.4), np.float64(0.4), np.float64(0.4))","(192, 192, 144)",1479.3,840,4
+mand_P149,P149,Segmentari-CBCT-mand,mand,odontom,1,ODONTOMA,"(np.int64(512), np.int64(512), np.int64(226))","(np.float64(0.29), np.float64(0.29), np.float64(0.4))","(124, 124, 75)",429.9,247,0
+mand_P223,P223,Segmentari-CBCT-mand,mand,chist dentiger,1,DC,"(np.int64(575), np.int64(575), np.int64(433))","(np.float64(0.4), np.float64(0.4), np.float64(0.4))","(192, 192, 144)",2049.7,1183,3
+mand_P23,P23,Segmentari-CBCT-mand,mand,ameloblastom,1,AME,"(np.int64(575), np.int64(575), np.int64(433))","(np.float64(0.4), np.float64(0.4), np.float64(0.4))","(192, 192, 144)",13527.9,7869,0
+mand_P236,P236,Segmentari-CBCT-mand,mand,chist radicular,1,RC,"(np.int64(575), np.int64(575), np.int64(433))","(np.float64(0.4), np.float64(0.4), np.float64(0.4))","(192, 192, 144)",2992.3,1755,2
+mand_P240,P240,Segmentari-CBCT-mand,mand,chist radicular,1,RC,"(np.int64(575), np.int64(575), np.int64(433))","(np.float64(0.4), np.float64(0.4), np.float64(0.4))","(192, 192, 144)",3063.7,1740,0
+mand_P247,P247,Segmentari-CBCT-mand,mand,chist dentiger,1,DC,"(np.int64(575), np.int64(575), np.int64(433))","(np.float64(0.4), np.float64(0.4), np.float64(0.4))","(192, 192, 144)",889.2,512,1
+mand_P272,P272,Segmentari-CBCT-mand,mand,kco,1,KCOT,"(np.int64(575), np.int64(575), np.int64(433))","(np.float64(0.4), np.float64(0.4), np.float64(0.4))","(192, 192, 144)",1369.2,799,3
+mand_P277,P277,Segmentari-CBCT-mand,mand,chist radicular,1,RC,"(np.int64(575), np.int64(575), np.int64(433))","(np.float64(0.4), np.float64(0.4), np.float64(0.4))","(192, 192, 144)",1165.6,692,4
+mand_P300,P300,Segmentari-CBCT-mand,mand,chist radicular,1,RC,"(np.int64(575), np.int64(575), np.int64(433))","(np.float64(0.4), np.float64(0.4), np.float64(0.4))","(192, 192, 144)",2517.7,1475,2
+mand_P35,P35,Segmentari-CBCT-mand,mand,chist dentiger,1,DC,"(np.int64(575), np.int64(575), np.int64(433))","(np.float64(0.4), np.float64(0.4), np.float64(0.4))","(192, 192, 144)",5167.9,3026,0
+mand_P355,P355,Segmentari-CBCT-mand,mand,chist radicular,1,RC,"(np.int64(575), np.int64(575), np.int64(433))","(np.float64(0.4), np.float64(0.4), np.float64(0.4))","(192, 192, 144)",5588.3,3239,1
+mand_P361,P361,Segmentari-CBCT-mand,mand,chist radicular,1,RC,"(np.int64(575), np.int64(575), np.int64(433))","(np.float64(0.4), np.float64(0.4), np.float64(0.4))","(192, 192, 144)",336.9,189,3
+mand_P408,P408,Segmentari-CBCT-mand,mand,chist radicular,1,RC,"(np.int64(501), np.int64(501), np.int64(466))","(np.float64(0.2), np.float64(0.2), np.float64(0.2))","(84, 84, 78)",4929.2,2894,4
+mand_P441,P441,Segmentari-CBCT-mand,mand,chist dentiger,1,DC,"(np.int64(575), np.int64(575), np.int64(433))","(np.float64(0.4), np.float64(0.4), np.float64(0.4))","(192, 192, 144)",6887.5,4003,0
+mand_P447,P447,Segmentari-CBCT-mand,mand,chist dentiger,1,DC,"(np.int64(501), np.int64(501), np.int64(296))","(np.float64(0.2), np.float64(0.2), np.float64(0.2))","(84, 84, 49)",1180.0,668,1
+mand_P45,P45,Segmentari-CBCT-mand,mand,chist dentiger,1,DC,"(np.int64(575), np.int64(575), np.int64(433))","(np.float64(0.4), np.float64(0.4), np.float64(0.4))","(192, 192, 144)",5519.6,3224,2
+mand_P450,P450,Segmentari-CBCT-mand,mand,chist dentiger,1,DC,"(np.int64(501), np.int64(501), np.int64(466))","(np.float64(0.2), np.float64(0.2), np.float64(0.2))","(84, 84, 78)",5434.6,3185,3
+mand_P453,P453,Segmentari-CBCT-mand,mand,chist radicular,1,RC,"(np.int64(575), np.int64(575), np.int64(433))","(np.float64(0.4), np.float64(0.4), np.float64(0.4))","(192, 192, 144)",6816.2,3969,4
+mand_P477,P477,Segmentari-CBCT-mand,mand,chist radicular,1,RC,"(np.int64(575), np.int64(575), np.int64(433))","(np.float64(0.4), np.float64(0.4), np.float64(0.4))","(192, 192, 144)",411.3,239,0
+mand_P494,P494,Segmentari-CBCT-mand,mand,kco,1,KCOT,"(np.int64(575), np.int64(575), np.int64(433))","(np.float64(0.4), np.float64(0.4), np.float64(0.4))","(192, 192, 144)",20677.5,12004,4
+mand_P529,P529,Segmentari-CBCT-mand,mand,chist radicular; chist radicular,2,RC,"(np.int64(575), np.int64(575), np.int64(433))","(np.float64(0.4), np.float64(0.4), np.float64(0.4))","(192, 192, 144)",916.1,527,1
+mand_P54,P54,Segmentari-CBCT-mand,mand,chist dentiger,1,DC,"(np.int64(575), np.int64(575), np.int64(433))","(np.float64(0.4), np.float64(0.4), np.float64(0.4))","(192, 192, 144)",5427.5,3149,2
+mand_P548,P548,Segmentari-CBCT-mand,mand,kco,1,KCOT,"(np.int64(501), np.int64(501), np.int64(466))","(np.float64(0.2), np.float64(0.2), np.float64(0.2))","(84, 84, 78)",6857.4,4041,2
+mand_P55,P55,Segmentari-CBCT-mand,mand,chist dentiger,1,DC,"(np.int64(575), np.int64(575), np.int64(433))","(np.float64(0.4), np.float64(0.4), np.float64(0.4))","(192, 192, 144)",5742.6,3333,0
+mand_P555,P555,Segmentari-CBCT-mand,mand,chist dentiger,1,DC,"(np.int64(575), np.int64(575), np.int64(433))","(np.float64(0.4), np.float64(0.4), np.float64(0.4))","(192, 192, 144)",5250.0,3053,3
+mand_P579,P579,Segmentari-CBCT-mand,mand,chist radicular,1,RC,"(np.int64(575), np.int64(575), np.int64(433))","(np.float64(0.4), np.float64(0.4), np.float64(0.4))","(192, 192, 144)",1496.2,863,4
+mand_P605,P605,Segmentari-CBCT-mand,mand,chist radicular,1,RC,"(np.int64(501), np.int64(501), np.int64(466))","(np.float64(0.2), np.float64(0.2), np.float64(0.2))","(84, 84, 78)",92.2,52,1
+mand_P607,P607,Segmentari-CBCT-mand,mand,chist radicular,1,RC,"(np.int64(501), np.int64(501), np.int64(466))","(np.float64(0.2), np.float64(0.2), np.float64(0.2))","(84, 84, 78)",591.8,355,3
+mand_P610,P610,Segmentari-CBCT-mand,mand,chist rezidual; chist rezidual; chist radicular; chist radicular; chist radicular; chist radicular,6,RC,"(np.int64(501), np.int64(501), np.int64(466))","(np.float64(0.2), np.float64(0.2), np.float64(0.2))","(84, 84, 78)",10676.2,6335,2
+mand_P616,P616,Segmentari-CBCT-mand,mand,chist radicular,1,RC,"(np.int64(575), np.int64(575), np.int64(433))","(np.float64(0.4), np.float64(0.4), np.float64(0.4))","(192, 192, 144)",753.7,425,4
+mand_P642,P642,Segmentari-CBCT-mand,mand,chist dentiger,1,DC,"(np.int64(501), np.int64(501), np.int64(466))","(np.float64(0.2), np.float64(0.2), np.float64(0.2))","(84, 84, 78)",3351.3,1945,0
+mand_P663,P663,Segmentari-CBCT-mand,mand,chist dentiger,1,DC,"(np.int64(575), np.int64(575), np.int64(433))","(np.float64(0.4), np.float64(0.4), np.float64(0.4))","(192, 192, 144)",1804.7,1031,2
+mand_P664,P664,Segmentari-CBCT-mand,mand,chist dentiger,1,DC,"(np.int64(575), np.int64(575), np.int64(433))","(np.float64(0.4), np.float64(0.4), np.float64(0.4))","(192, 192, 144)",12421.6,7177,1
+mand_P682,P682,Segmentari-CBCT-mand,mand,chist dentiger,1,DC,"(np.int64(575), np.int64(575), np.int64(433))","(np.float64(0.4), np.float64(0.4), np.float64(0.4))","(192, 192, 144)",1151.0,670,3
+mand_P687,P687,Segmentari-CBCT-mand,mand,ameloblastom,1,AME,"(np.int64(575), np.int64(575), np.int64(433))","(np.float64(0.4), np.float64(0.4), np.float64(0.4))","(192, 192, 144)",1815.7,1047,0
+mand_P7,P7,Segmentari-CBCT-mand,mand,ameloblastom,1,AME,"(np.int64(575), np.int64(575), np.int64(433))","(np.float64(0.4), np.float64(0.4), np.float64(0.4))","(192, 192, 144)",25457.3,14687,2
+mand_P88,P88,Segmentari-CBCT-mand,mand,kco,1,KCOT,"(np.int64(575), np.int64(575), np.int64(433))","(np.float64(0.4), np.float64(0.4), np.float64(0.4))","(192, 192, 144)",19071.0,11079,4
+mand_P89,P89,Segmentari-CBCT-mand,mand,kco,1,KCOT,"(np.int64(575), np.int64(575), np.int64(433))","(np.float64(0.4), np.float64(0.4), np.float64(0.4))","(192, 192, 144)",28003.8,16169,1
+mand_P92,P92,Segmentari-CBCT-mand,mand,kco,1,KCOT,"(np.int64(575), np.int64(575), np.int64(433))","(np.float64(0.4), np.float64(0.4), np.float64(0.4))","(192, 192, 144)",17729.3,10244,0
+mand_P95,P95,Segmentari-CBCT-mand,mand,kco,1,KCOT,"(np.int64(575), np.int64(575), np.int64(433))","(np.float64(0.4), np.float64(0.4), np.float64(0.4))","(192, 192, 144)",10050.3,5880,4
+mand_T11,T11,Segmentari-CBCT-mand,mand,chist radicular,1,RC,"(np.int64(512), np.int64(512), np.int64(348))","(np.float64(0.42), np.float64(0.42), np.float64(0.5))","(179, 179, 145)",3574.5,2020,3
+mand_T12,T12,Segmentari-CBCT-mand,mand,chist radicular,1,RC,"(np.int64(512), np.int64(512), np.int64(344))","(np.float64(0.42), np.float64(0.42), np.float64(0.5))","(179, 179, 143)",1870.5,1079,1
+mand_T15,T15,Segmentari-CBCT-mand,mand,chist radicular,1,RC,"(np.int64(512), np.int64(512), np.int64(479))","(np.float64(0.42), np.float64(0.42), np.float64(0.4))","(179, 179, 160)",4264.8,2422,2
+mand_T16,T16,Segmentari-CBCT-mand,mand,chist radicular; chist radicular,2,RC,"(np.int64(512), np.int64(512), np.int64(270))","(np.float64(0.42), np.float64(0.42), np.float64(0.5))","(179, 179, 112)",3552.7,2019,2
+mand_T18,T18,Segmentari-CBCT-mand,mand,chist radicular,1,RC,"(np.int64(512), np.int64(512), np.int64(397))","(np.float64(0.42), np.float64(0.42), np.float64(0.4))","(179, 179, 132)",2428.2,1392,3
+mand_T21,T21,Segmentari-CBCT-mand,mand,ameloblastom,1,AME,"(np.int64(512), np.int64(512), np.int64(396))","(np.float64(0.42), np.float64(0.42), np.float64(0.4))","(179, 179, 132)",15847.8,9174,1
+mand_T23,T23,Segmentari-CBCT-mand,mand,kco,1,KCOT,"(np.int64(512), np.int64(512), np.int64(269))","(np.float64(0.29), np.float64(0.29), np.float64(0.4))","(124, 124, 90)",7331.2,4277,2
+mand_T25,T25,Segmentari-CBCT-mand,mand,chist dentiger,1,DC,"(np.int64(512), np.int64(512), np.int64(84))","(np.float64(0.42), np.float64(0.42), np.float64(1.3))","(179, 179, 91)",3056.8,1724,3
+mand_T28,T28,Segmentari-CBCT-mand,mand,chist radicular,1,RC,"(np.int64(512), np.int64(512), np.int64(423))","(np.float64(0.42), np.float64(0.42), np.float64(0.4))","(179, 179, 141)",2809.4,1623,4
+mand_T30,T30,Segmentari-CBCT-mand,mand,kco,1,KCOT,"(np.int64(512), np.int64(512), np.int64(418))","(np.float64(0.42), np.float64(0.42), np.float64(0.4))","(179, 179, 139)",1653.0,957,4
+mand_T31,T31,Segmentari-CBCT-mand,mand,chist dentiger,1,DC,"(np.int64(512), np.int64(512), np.int64(401))","(np.float64(0.42), np.float64(0.42), np.float64(0.4))","(179, 179, 134)",2074.9,1163,1
+mand_T38,T38,Segmentari-CBCT-mand,mand,chist dentiger,1,DC,"(np.int64(512), np.int64(512), np.int64(417))","(np.float64(0.42), np.float64(0.42), np.float64(0.4))","(179, 179, 139)",1857.4,1045,3
+mand_T42,T42,Segmentari-CBCT-mand,mand,ameloblastom,1,AME,"(np.int64(512), np.int64(512), np.int64(384))","(np.float64(0.42), np.float64(0.42), np.float64(0.4))","(179, 179, 128)",4685.8,2719,0
+mand_T45,T45,Segmentari-CBCT-mand,mand,chist dentiger,1,DC,"(np.int64(512), np.int64(512), np.int64(321))","(np.float64(0.42), np.float64(0.42), np.float64(0.5))","(179, 179, 134)",5201.0,3017,1
+mand_T46,T46,Segmentari-CBCT-mand,mand,chist dentiger,1,DC,"(np.int64(512), np.int64(512), np.int64(438))","(np.float64(0.42), np.float64(0.42), np.float64(0.4))","(179, 179, 146)",15587.1,8979,1
+mand_T52,T52,Segmentari-CBCT-mand,mand,ameloblastom,1,AME,"(np.int64(512), np.int64(512), np.int64(407))","(np.float64(0.42), np.float64(0.42), np.float64(0.4))","(179, 179, 136)",6086.2,3509,2
+mand_T53,T53,Segmentari-CBCT-mand,mand,chist dentiger,1,DC,"(np.int64(512), np.int64(512), np.int64(436))","(np.float64(0.42), np.float64(0.42), np.float64(0.4))","(179, 179, 145)",18417.0,10627,3
+mand_T58,T58,Segmentari-CBCT-mand,mand,chist radicular,1,RC,"(np.int64(512), np.int64(512), np.int64(331))","(np.float64(0.42), np.float64(0.42), np.float64(0.5))","(179, 179, 138)",5362.0,3103,3
+mand_T59,T59,Segmentari-CBCT-mand,mand,ameloblastom,1,AME,"(np.int64(512), np.int64(512), np.int64(361))","(np.float64(0.42), np.float64(0.42), np.float64(0.4))","(179, 179, 120)",10087.5,5839,3
+mand_T60,T60,Segmentari-CBCT-mand,mand,chist radicular,1,RC,"(np.int64(512), np.int64(512), np.int64(456))","(np.float64(0.42), np.float64(0.42), np.float64(0.4))","(179, 179, 152)",10469.9,6076,0
+mand_T71,T71,Segmentari-CBCT-mand,mand,chist radicular,1,RC,"(np.int64(512), np.int64(512), np.int64(437))","(np.float64(0.42), np.float64(0.42), np.float64(0.4))","(179, 179, 146)",8165.8,4762,2
+mand_T74,T74,Segmentari-CBCT-mand,mand,chist rezidual,1,RC,"(np.int64(512), np.int64(512), np.int64(316))","(np.float64(0.42), np.float64(0.42), np.float64(0.5))","(179, 179, 132)",3091.9,1787,1
+mand_T78,T78,Segmentari-CBCT-mand,mand,chist dentiger,1,DC,"(np.int64(512), np.int64(512), np.int64(418))","(np.float64(0.42), np.float64(0.42), np.float64(0.4))","(179, 179, 139)",334.5,197,4
+mand_T79,T79,Segmentari-CBCT-mand,mand,chist radicular,1,RC,"(np.int64(512), np.int64(512), np.int64(391))","(np.float64(0.42), np.float64(0.42), np.float64(0.4))","(179, 179, 130)",918.2,536,1
+mand_T85,T85,Segmentari-CBCT-mand,mand,chist dentiger,1,DC,"(np.int64(512), np.int64(512), np.int64(394))","(np.float64(0.42), np.float64(0.42), np.float64(0.4))","(179, 179, 131)",2098.0,1195,2
+mand_T9,T9,Segmentari-CBCT-mand,mand,chist dentiger,1,DC,"(np.int64(512), np.int64(512), np.int64(450))","(np.float64(0.42), np.float64(0.42), np.float64(0.4))","(179, 179, 150)",2880.6,1645,3
+max_P1473,P1473,Segmentari-CBCT-max,max,chist radicular; chist radicular,2,RC,"(np.int64(575), np.int64(575), np.int64(433))","(np.float64(0.4), np.float64(0.4), np.float64(0.4))","(192, 192, 144)",977.9,560,4
+max_P1490,P1490,Segmentari-CBCT-max,max,chist radicular; chist radicular,2,RC,"(np.int64(501), np.int64(501), np.int64(466))","(np.float64(0.2), np.float64(0.2), np.float64(0.2))","(84, 84, 78)",1424.9,845,1
+max_P1503,P1503,Segmentari-CBCT-max,max,chist radicular; chist radicular; chist radicular,3,RC,"(np.int64(575), np.int64(575), np.int64(433))","(np.float64(0.4), np.float64(0.4), np.float64(0.4))","(192, 192, 144)",1088.6,627,2
+max_P212,P212,Segmentari-CBCT-max,max,chist rezidual,1,RC,"(np.int64(575), np.int64(575), np.int64(433))","(np.float64(0.4), np.float64(0.4), np.float64(0.4))","(192, 192, 144)",4143.6,2411,3
+max_P214,P214,Segmentari-CBCT-max,max,chist radicular,1,RC,"(np.int64(575), np.int64(575), np.int64(433))","(np.float64(0.4), np.float64(0.4), np.float64(0.4))","(192, 192, 144)",23588.5,13600,4
+max_P222,P222,Segmentari-CBCT-max,max,chist radicular; chist radicular,2,RC,"(np.int64(575), np.int64(575), np.int64(433))","(np.float64(0.4), np.float64(0.4), np.float64(0.4))","(192, 192, 144)",5415.1,3122,1
+max_P364,P364,Segmentari-CBCT-max,max,chist radicular,1,RC,"(np.int64(575), np.int64(575), np.int64(433))","(np.float64(0.4), np.float64(0.4), np.float64(0.4))","(192, 192, 144)",7055.3,4098,4
+max_P412,P412,Segmentari-CBCT-max,max,chist radicular,1,RC,"(np.int64(501), np.int64(501), np.int64(466))","(np.float64(0.2), np.float64(0.2), np.float64(0.2))","(84, 84, 78)",4722.9,2770,4
+max_P414,P414,Segmentari-CBCT-max,max,chist radicular,1,RC,"(np.int64(575), np.int64(575), np.int64(433))","(np.float64(0.4), np.float64(0.4), np.float64(0.4))","(192, 192, 144)",487.6,279,2
+max_P476,P476,Segmentari-CBCT-max,max,chist radicular; chist radicular,2,RC,"(np.int64(575), np.int64(575), np.int64(433))","(np.float64(0.4), np.float64(0.4), np.float64(0.4))","(192, 192, 144)",443.8,255,1
+max_P478,P478,Segmentari-CBCT-max,max,chist radicular,1,RC,"(np.int64(575), np.int64(575), np.int64(433))","(np.float64(0.4), np.float64(0.4), np.float64(0.4))","(192, 192, 144)",14047.9,8125,3
+max_P543,P543,Segmentari-CBCT-max,max,chist radicular,1,RC,"(np.int64(575), np.int64(575), np.int64(433))","(np.float64(0.4), np.float64(0.4), np.float64(0.4))","(192, 192, 144)",2190.8,1261,0
+max_P664,P664,Segmentari-CBCT-max,max,chist radicular,1,RC,"(np.int64(575), np.int64(575), np.int64(433))","(np.float64(0.4), np.float64(0.4), np.float64(0.4))","(192, 192, 144)",8702.8,5025,1
+max_T19,T19,Segmentari-CBCT-max,max,chist radicular,1,RC,"(np.int64(512), np.int64(512), np.int64(238))","(np.float64(0.29), np.float64(0.29), np.float64(0.4))","(124, 124, 79)",4800.6,2761,4
+max_T2,T2,Segmentari-CBCT-max,max,chist radicular,1,RC,"(np.int64(512), np.int64(512), np.int64(331))","(np.float64(0.42), np.float64(0.42), np.float64(0.5))","(179, 179, 138)",9939.8,5741,0
+max_T29,T29,Segmentari-CBCT-max,max,kco,1,KCOT,"(np.int64(512), np.int64(512), np.int64(341))","(np.float64(0.42), np.float64(0.42), np.float64(0.5))","(179, 179, 142)",31215.4,18026,0
+max_T3,T3,Segmentari-CBCT-max,max,chist radicular,1,RC,"(np.int64(512), np.int64(512), np.int64(419))","(np.float64(0.42), np.float64(0.42), np.float64(0.4))","(179, 179, 140)",9307.8,5408,2
+max_T32,T32,Segmentari-CBCT-max,max,chist radicular,1,RC,"(np.int64(512), np.int64(512), np.int64(344))","(np.float64(0.42), np.float64(0.42), np.float64(0.5))","(179, 179, 143)",9587.8,5495,3
+max_T33,T33,Segmentari-CBCT-max,max,chist radicular,1,RC,"(np.int64(512), np.int64(512), np.int64(373))","(np.float64(0.42), np.float64(0.42), np.float64(0.5))","(179, 179, 155)",13320.8,7668,0
+max_T35,T35,Segmentari-CBCT-max,max,chist radicular,1,RC,"(np.int64(512), np.int64(512), np.int64(347))","(np.float64(0.42), np.float64(0.42), np.float64(0.5))","(179, 179, 145)",17948.7,10384,2
+max_T37,T37,Segmentari-CBCT-max,max,chist radicular,1,RC,"(np.int64(512), np.int64(512), np.int64(307))","(np.float64(0.42), np.float64(0.42), np.float64(0.5))","(179, 179, 128)",37613.1,21741,0
+max_T41,T41,Segmentari-CBCT-max,max,chist rezidual,1,RC,"(np.int64(512), np.int64(512), np.int64(421))","(np.float64(0.42), np.float64(0.42), np.float64(0.4))","(179, 179, 140)",1382.8,795,4
+max_T43,T43,Segmentari-CBCT-max,max,chist radicular,1,RC,"(np.int64(512), np.int64(512), np.int64(434))","(np.float64(0.42), np.float64(0.42), np.float64(0.4))","(179, 179, 145)",15040.1,8709,4
+max_T5,T5,Segmentari-CBCT-max,max,chist radicular,1,RC,"(np.int64(512), np.int64(512), np.int64(284))","(np.float64(0.42), np.float64(0.42), np.float64(0.5))","(179, 179, 118)",5364.0,3122,1
+max_T53,T53,Segmentari-CBCT-max,max,chist rezidual,1,RC,"(np.int64(512), np.int64(512), np.int64(392))","(np.float64(0.42), np.float64(0.42), np.float64(0.4))","(179, 179, 131)",3728.0,2162,3
+max_T54,T54,Segmentari-CBCT-max,max,chist radicular,1,RC,"(np.int64(512), np.int64(512), np.int64(410))","(np.float64(0.42), np.float64(0.42), np.float64(0.4))","(179, 179, 137)",1384.2,828,2
+max_T56,T56,Segmentari-CBCT-max,max,chist radicular,1,RC,"(np.int64(512), np.int64(512), np.int64(458))","(np.float64(0.42), np.float64(0.42), np.float64(0.4))","(179, 179, 153)",5507.6,3200,0
+max_T6,T6,Segmentari-CBCT-max,max,chist radicular,1,RC,"(np.int64(512), np.int64(512), np.int64(428))","(np.float64(0.42), np.float64(0.42), np.float64(0.4))","(179, 179, 143)",6863.0,3978,4
+max_T62,T62,Segmentari-CBCT-max,max,chist radicular,1,RC,"(np.int64(512), np.int64(512), np.int64(327))","(np.float64(0.42), np.float64(0.42), np.float64(0.5))","(179, 179, 136)",5994.6,3622,1
+max_T63,T63,Segmentari-CBCT-max,max,chist radicular,1,RC,"(np.int64(512), np.int64(512), np.int64(338))","(np.float64(0.42), np.float64(0.42), np.float64(0.5))","(179, 179, 141)",7277.4,4203,2
+max_T67,T67,Segmentari-CBCT-max,max,chist radicular,1,RC,"(np.int64(512), np.int64(512), np.int64(306))","(np.float64(0.42), np.float64(0.42), np.float64(0.4))","(179, 179, 102)",2270.8,1293,4
+max_T73,T73,Segmentari-CBCT-max,max,chist radicular,1,RC,"(np.int64(512), np.int64(512), np.int64(135))","(np.float64(0.42), np.float64(0.42), np.float64(0.4))","(179, 179, 45)",12819.1,7416,0
+max_T76,T76,Segmentari-CBCT-max,max,chist radicular,1,RC,"(np.int64(512), np.int64(512), np.int64(280))","(np.float64(0.42), np.float64(0.42), np.float64(0.5))","(179, 179, 117)",2091.2,1222,0
+max_T77,T77,Segmentari-CBCT-max,max,chist radicular,1,RC,"(np.int64(512), np.int64(512), np.int64(321))","(np.float64(0.42), np.float64(0.42), np.float64(0.5))","(179, 179, 134)",3138.4,1828,3
+max_T81,T81,Segmentari-CBCT-max,max,chist radicular,1,RC,"(np.int64(512), np.int64(512), np.int64(350))","(np.float64(0.42), np.float64(0.42), np.float64(0.5))","(179, 179, 146)",176.9,102,1

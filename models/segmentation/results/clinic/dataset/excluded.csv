@@ -1,0 +1,6 @@
+,reason
+mand_T49,"mask is a rectangular box, not a lesion outline"
+mand_P1503,annotation fragment (~7 mm³)
+mand_P147,voxel size missing in the files (stored as 1 mm)
+max_P277,identical copy of mand_P277
+max_P529,identical copy of mand_P529
