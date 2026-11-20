@@ -1,0 +1,4 @@
+experiment,Dice,Dice std (folds),hit rate,precision,recall,Dice small,Dice medium,Dice large
+S3_baseline,0.284,0.04,0.548,0.469,0.248,0.118,0.323,0.413
+F_final,0.36,0.073,0.565,0.543,0.323,0.221,0.367,0.491
+F_final_tta,0.351,0.081,0.591,0.576,0.312,0.212,0.36,0.481

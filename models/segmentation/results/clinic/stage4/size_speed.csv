@@ -1,0 +1,2 @@
+model,parameters (M),file size (MB),GPU s / scan,CPU s / scan
+U-Net (final),4.81,19.3,0.16,6.9

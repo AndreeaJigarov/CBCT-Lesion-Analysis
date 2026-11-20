@@ -1,0 +1,4 @@
+model,parameters (M),file size (MB),GPU s / scan,CPU s / scan
+U-Net (final),4.81,19.3,0.18,7.8
+SegResNet,4.7,18.8,1.41,52.7
+SwinUNETR,62.19,256.3,7.73,308.5
