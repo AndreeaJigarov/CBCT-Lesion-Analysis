@@ -1,0 +1,6 @@
+experiment,Dice,Dice std (folds),Dice + largest region,hit rate,precision,recall,Dice small,Dice medium,Dice large
+S3_baseline,0.276,,0.231,0.591,0.519,0.263,0.042,0.355,0.337
+A_transfer,0.302,,0.28,0.545,0.537,0.278,0.243,0.39,0.256
+B_transfer_wbce,0.285,,0.26,0.545,0.57,0.257,0.157,0.385,0.267
+C_transfer_tversky,0.265,,0.264,0.591,0.52,0.268,0.198,0.305,0.268
+D_transfer_dicefocal,0.317,,0.304,0.545,0.584,0.291,0.235,0.395,0.293

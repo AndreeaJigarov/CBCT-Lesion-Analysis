@@ -39,8 +39,8 @@
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[LE,RO]{Development of an AI-Based Decision Support System for Automated Detection and Classification of Maxillofacial Bone Tumors on CBCT}
-\fancyhead[RE,LO]{Team's name}
-\fancyfoot[RE,LO]{MIRPR 2020-2021}
+\fancyhead[RE,LO]{MIRPR Group 17}
+\fancyfoot[RE,LO]{MIRPR 2026-2027}
 \fancyfoot[LE,RO]{\thepage}
 
 \renewcommand{\headrulewidth}{2pt}
@@ -116,10 +116,12 @@ Codrin Parmac, Computer Science, 242, codrin.parmac@stud.ubbcluj.ro
 \begin{abstract}
 	We present a decision-support system for maxillofacial bone lesions on CBCT volumes: localisation, segmentation and classification into four types (DC, RC, KCOT, AME), using the DOLCHID dataset. Manual interpretation is slow and error-prone because different lesions look alike. We plan to compare several intelligent methods (CNN-based, e.g. nnU-Net, and hybrid CNN-Transformer). In this first stage we built the core application: upload, asynchronous processing with real-time progress, and a result view, with a hard-coded prediction that the best model will replace. 
     In the second stage we trained a 3D U-Net that segments the lesion with a test Dice of 0.64 and locates it correctly in 89\% of the test scans.
+    In the third stage we evaluated it with 5-fold cross-validation on all 262 DOLCHID scans (Dice 0.66, lesion located in 86\% of the scans) and on 115 clinical scans provided by our clinical partner (Dice 0.28, 55\%), where patch-based training was needed.
+    In the fourth stage we improved the clinical segmentation with transfer learning from the DOLCHID model, a Dice + focal loss, stronger augmentation and a cosine learning-rate schedule (Dice 0.36, +27\%; small lesions 0.12 $\rightarrow$ 0.22), compared it with two other architectures, and chose this 4.8 M-parameter U-Net for the application (about 8 s per scan on a CPU).
 
     \begin{center}
 		\includegraphics[width=\textwidth]{figures/app_screenshot.jpeg}
-	\end{center}
+		\end{center}
     
 	
 \end{abstract}
@@ -153,22 +155,18 @@ Codrin Parmac, Computer Science, 242, codrin.parmac@stud.ubbcluj.ro
 \section{What? Why? How?}
 \label{section:what}
 
-Motivate and abstractly describe the problem you are addressing and how you are addressing it. 
 \begin{itemize}
 	\item What is the (scientific) problem? - A system that takes a CBCT volume and returns the suspicious region, its 3D outline, the most likely lesion type with class probabilities, and a visual explanation.
 	\item Why is it important? - Jaw lesions are hard to tell apart (for example keratocystic odontogenic tumour versus ameloblastoma), because different lesions can look very similar on imaging. Reading a CBCT volume of hundreds of slices needs time and experience, and the result can vary from one reader to another. No simple rule maps voxel intensities and shape to lesion type, so an algorithm learned from expert-labelled examples is needed. An automatic system can save time and act as a second opinion for the physician. 
 	\item What is your basic approach? - A web application (React), a backend (FastAPI) and an AI module.
 \end{itemize}
 
-A short discussion of how it fits into related work in the area is also desirable. Summarize the objectives of the current thesis and the basic results and conclusions that you will present. 
 
 
 \section{Paper structure and original contribution(s)}
 \label{section:structure}
 
-The research presented in this paper advances the theory, design, and implementation of several particular models. 
-
-The contributions of this stage are: (1) a formal definition of the problem and of the evaluation metrics; (2) a review of four relevant works; (3) a working application with a simulated prediction and a stable interface between the frontend and the backend, so a real model can be plugged in later.
+The contributions are: (1) a formal definition of the problem and of the evaluation metrics; (2) a review of four relevant works; (3) a working application with a stable interface between the frontend and the backend, so a real model can be plugged in; (4) a 3D U-Net segmentation model evaluated with 5-fold cross-validation on DOLCHID and on a clinical dataset, to our knowledge the first reported segmentation baseline on DOLCHID; (5) a lesion classifier evaluated on the same folds; (6) a study of improvements for the clinical segmentation (transfer learning, loss functions, augmentation, post-processing, other architectures), evaluated by performance, size and speed, and explainability.
 
 Chapter 2 defines the problem, Chapter 3 reviews related work, Chapter 4 outlines the approach, Chapter 5 describes the application and Chapter 6 concludes.
 \chapter{Scientific Problem}
@@ -219,9 +217,81 @@ A physician receives a CBCT examination, a 3D volume of hundreds of slices, and 
 \chapter{Investigated approach}
 \label{chapter:proposedApproach}
 
-Describe your approach!
+This chapter describes how a CBCT volume is turned into a lesion class. We investigate one classifier, a 3D convolutional network (Section~\ref{sec:resnet}), and a segmentation model that locates the lesion (Section~\ref{section:segmentation}). Section~\ref{sec:example} traces one concrete case through the whole pipeline.
 
-Describe in reasonable detail the algorithm you are using to address this problem. A psuedocode description of the algorithm you are using is frequently useful. Trace through a concrete example, showing how your algorithm processes this example. The example should be complex enough to illustrate all of the important aspects of the problem but simple enough to be easily understood. If possible, an intuitively meaningful example is better than one with meaningless symbols.
+\section{Problem and overall pipeline}
+\label{sec:overview}
+
+Given a CBCT volume of the jaw, the task is to decide which of four odontogenic lesion types it contains: dentigerous cyst (DC), radicular cyst (RC), keratocystic odontogenic tumour (KCOT, also called odontogenic keratocyst), or ameloblastoma (AME). The DOLCHID dataset provides 262 cases with a ground-truth lesion mask and a histopathology-confirmed label for each.
+
+The pipeline has two stages (Figure~\ref{fig:pipeline}). A first stage locates the lesion; a second stage classifies a fixed-size region around it. Separating the two lets the classifier work at a higher resolution around the lesion than would be possible on the whole volume, which is too large for a 3D network on a free GPU. During training and evaluation the lesion location comes from the ground-truth mask, so the classifier is studied in isolation.
+
+\subsection{Preprocessing}
+\label{section:clsPreprocessing}
+
+The classifiers do not need the whole jaw, since the relevant information is in the lesion and the bone around it. Instead of downsampling the full $512^3$ volumes, as was done for segmentation, each case was reduced to a fixed-size crop centred on the lesion:
+\begin{enumerate}
+	\item \textbf{Lesion localisation:} the centre of each crop is the centroid of the ground-truth mask, i.e. the mean coordinate of all voxels labelled as lesion.
+	\item \textbf{Fixed field of view:} a cube of $60$ mm per side is cut around the centroid. The size is defined in millimetres using each scan's own voxel spacing (about $200$ voxels per side at $0.3$ mm), so the physical size of a lesion is preserved and not erased by rescaling every lesion to the same size. Where the cube extends beyond the scan, the missing region is filled with zeros after normalisation.
+	\item \textbf{Intensity normalisation:} CBCT intensities are not calibrated (they are not Hounsfield units), so each crop is normalised on its own: intensities are clipped to the 1st and 99th percentiles of the crop and then standardised to zero mean and unit variance.
+	\item \textbf{Resampling} to $64 \times 64 \times 64$ voxels (about $0.94$ mm per voxel). A Gaussian filter with $\sigma$ equal to half the downscaling factor is applied first to avoid aliasing, followed by trilinear interpolation.
+	\item \textbf{Storage:} each crop is saved once as a float32 NumPy file (about 1~MB), so the whole dataset fits in memory during training and the large volumes are never read again.
+\end{enumerate}
+
+\section{Classifier 3D ResNet-18}
+\label{sec:resnet}
+
+\paragraph{Architecture.} The first classifier is a 3D residual network with 18 layers \cite{he2016resnet}, implemented in MONAI. It is the 2D ResNet-18 with every convolution replaced by a 3D convolution. It takes a single-channel $64^3$ crop. Four groups of residual blocks with 64, 128, 256 and 512 channels extract features, the spatial resolution is reduced between groups, and a global average pooling turns the final feature map into a 512-dimensional vector. A fully connected layer maps this vector to four scores, one per class, and a softmax converts them to probabilities. The network has roughly 33 million parameters.
+
+
+\paragraph{Transfer learning.} With only 262 cases, training such a network from random weights is difficult. We therefore start from the MedicalNet weights \cite{chen2019med3d}, obtained by pretraining 3D ResNets on a large collection of CT and MRI segmentation datasets. The pretrained segmentation output layer is discarded and the last layer is replaced by a new four-class layer with random weights. We compare this fine-tuned model (run A) with the same network trained from random initialisation (run B), using the same crops and folds, so that the only difference is the starting weights. The pretrained model uses a lower learning rate for the backbone ($10^{-4}$) than for the new layer ($10^{-3}$) so that the pretrained features are adjusted gradually and not overwritten.
+
+\paragraph{Training.} The network is trained with the cross-entropy loss. For a case whose true class has predicted probability $p$, the loss is $-\ln p$, so confident wrong predictions are heavily penalized. We use the AdamW optimizer with a batch size of 8. A first experiment without any regularization reached a training accuracy of more than 95\% while the validation accuracy stayed around 45\%, a clear sign of overfitting in this small dataset. We therefore investigate measures against it, one at a time: data augmentation on the training crops only (random flips, small random shifts, brightness changes and noise), class-weighted loss to counter the imbalance between classes (92, 72, 54 and 44 cases), and a shorter training schedule.
+
+\paragraph{Cross-validation.} The 262 cases are split into five stratified folds. Each fold serves once as the test set while the model is trained on the other four, i.e.\ about 210 training and 52 test cases. Reporting the mean and standard deviation over folds gives a more reliable estimate than a single split, which would be dominated by chance when each class has only a handful of test cases. The result of a fold is the model after the last epoch; the epoch is never chosen by looking at test performance, which would inflate the scores.
+
+\paragraph{Metrics.} Plain accuracy is misleading with unequal classes, since always predicting the largest class (KCOT) already gives about 35\%. We therefore report the macro-averaged F1 score and the balanced accuracy (mean recall per class), the one-vs-rest AUC, and the confusion matrix.
+
+\section{Worked example}
+\label{sec:example}
+
+We follow case \texttt{AME\_1}, an ameloblastoma, through the ResNet pipeline. The volume size and voxel spacing are those of the dataset; the lesion position and the network outputs are illustrative values, to be replaced by the real ones from our runs.
+
+\begin{figure}[htbp]
+	\centering
+	\includegraphics[width=0.75\textwidth]{figures/ame_1_output.png}
+	\caption{\texttt{AME\_1}}
+	\label{fig:ame1}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\begin{tabular}{@{}p{0.34\textwidth}p{0.58\textwidth}@{}}
+Step & Result \\
+Input volume & $512 \times 512 \times 508$ voxels, $0.3$~mm isotropic (about 133 million voxels) \\
+Lesion centroid from the mask & voxel $(254, 281, 237)$ (illustrative) \\
+Crop of $60$~mm & $60 / 0.3 = 200$ voxels per side: the region from $(154, 181, 137)$ to $(354, 381, 337)$, inside the scan, so no padding is needed \\
+Normalisation & clipped to the 1st and 99th percentile of the crop, mean $0$ and standard deviation $1$ \\
+Resampling & Gaussian smoothing, then $200^3 \rightarrow 64^3$ voxels ($\approx 0.94$~mm per voxel); 1~MB stored \\
+Network input & tensor of shape $(1, 1, 64, 64, 64)$: one case, one channel \\
+Network output (scores) & $(1.9,\ -0.9,\ 0.6,\ -0.8)$ for (AME, DC, KCOT, RC) (illustrative) \\
+Softmax & $(0.71,\ 0.04,\ 0.19,\ 0.05)$ \\
+Prediction & AME, with 71\% probability \\
+\end{tabular}
+\caption{Processing of one case, from the full volume to a class probability.}
+\label{tab:example}
+\end{table}
+
+The softmax is $e^{z_i} / \sum_j e^{z_j}$: here $e^{1.9} \approx 6.69$ and the four exponentials sum to $9.36$, so the AME probability is $6.69 / 9.36 \approx 0.71$.
+
+\paragraph{What this case contributes to training.} The true class is AME, so the loss is $-\ln 0.71 \approx 0.34$, which is small, and the weights change little. If the true class had been DC, the same output would give $-\ln 0.04 \approx 3.1$, a large loss that pushes the weights strongly. This also explains a pattern seen in our first experiment: a network that memorises the training cases becomes confident, and when it is wrong on a new case, the loss is far above the value of $\ln 4 \approx 1.39$ obtained by guessing uniformly.
+
+\paragraph{Inference in the application.} For an uploaded scan without a mask, the segmentation model predicts the lesion, its centroid replaces the one from the ground-truth mask, and the remaining steps are identical. The four probabilities are returned to the interface together with the predicted class.
+
+\paragraph{Cross-validation folds.} The cases were split into five folds, stratified by lesion type, with a fixed random seed (42). The assignment is stored in a single file that is shared by all classifiers, so that every model is evaluated on exactly the same test cases. Each case is treated as a different patient, so no patient appears in both the training and the test set.
+% TODO: verify in the dataset paper that one case corresponds to one patient.
+
+\paragraph{Use of the mask.} The segmentation mask is used only to find the lesion centre and to compute the lesion volume. It is not given to the network as an input. Consequently, in a deployed system the centre would have to come from a detection or segmentation model, and the results reported here assume that the lesion has been localised correctly.
 
 \section{Lesion segmentation (3D U-Net)}
 \label{section:segmentation}
@@ -279,6 +349,58 @@ where $p_i$ is the predicted probability and $g_i \in \{0,1\}$ the expert label 
 
 \textbf{Example.} Scan KCOT\_72 (a keratocystic odontogenic tumour in the mandible) is reduced from $512^3$ voxels at 0.3 mm to $128^3$ voxels at 1.2 mm. The trained network outputs a probability for each of its $\approx 2.1$ million voxels; thresholding at 0.5 gives a single connected region in the mandibular body. Compared with the expert mask, the overlap is Dice = 0.94 (Figure \ref{fig:segExamples}, right), and the centre of the predicted region lies inside the real lesion, so this scan counts as correctly located.
 
+\subsection{Clinical dataset: preprocessing}
+\label{section:clinicPreprocessing}
+
+The clinical dataset (Section~\ref{section:data}) comes as 3D Slicer projects rather than ready-made image/mask pairs, so it required its own preparation:
+\begin{enumerate}
+	\item \textbf{Reading the scenes:} each case contains a 3D Slicer scene (\texttt{.mrb}, a zip archive) with the CBCT volume and the expert segmentation (\texttt{.seg.nrrd}). Both are read directly from the scene; the mask is stored on exactly the same voxel grid as the scan, so no re-alignment is needed. When a patient has several lesions, all segments are merged into one binary lesion mask.
+	\item \textbf{Unique case identifiers:} six patient codes appear in both the mandible and the maxilla folder, so cases are identified by jaw and code (e.g.\ \texttt{mand\_P1473}, \texttt{max\_P1473}).
+	\item \textbf{Same normalisation and resampling as for DOLCHID:} percentile clipping, scaling to $[0,1]$ and resampling to 1.2 mm. The original voxel size varies between scanners (0.2--0.42 mm), which gives volumes of different sizes after resampling (most are $192 \times 192 \times 144$).
+	\item \textbf{No cropping:} the field of view is larger than in DOLCHID (up to 230 mm), so cropping to $128^3$ could cut lesions near the border. All volumes are instead padded (centred) to a common size of $192 \times 192 \times 160$, a multiple of 16 as required by the U-Net.
+	\item \textbf{Cleaning:} 7 of the 122 cases were excluded (Table~\ref{tab:clinicExcluded}).
+\end{enumerate}
+
+\subsection{Patch-based training and sliding-window inference}
+\label{section:patchTraining}
+
+Training the U-Net on the full $192 \times 192 \times 160$ clinical volumes, as was done for DOLCHID, failed (Section~\ref{section:results}): the lesion occupies only about 0.03\% of the voxels, roughly ten times less than in the DOLCHID volumes, and the network learned almost only background. The same network, loss and optimiser were therefore trained on sub-volumes:
+\begin{itemize}
+	\item \textbf{Patch sampling:} each training step uses random $128^3$ patches. With probability 0.5 a patch is centred near a randomly chosen lesion voxel (with a random shift of up to 32 voxels), otherwise its position is uniform. Every batch therefore contains lesion examples, which counteracts the class imbalance.
+	\item \textbf{Sliding-window inference:} a full volume is predicted by moving a $128^3$ window over it with 25\% overlap and averaging the overlapping predictions (MONAI \texttt{sliding\_window\_inference}).
+	\item \textbf{Full precision:} mixed (16-bit) precision caused numerical overflow on this data in about two thirds of the training steps, and invalid (NaN) predictions at validation. Training and inference are therefore done in 32-bit precision.
+\end{itemize}
+
+
+\subsection{Stage 4: improvements for the clinical data}
+\label{section:s4Approach}
+
+The stage 3 model on the clinical data (patches, Dice + BCE, random initialisation) had two clear weaknesses: it needed 60--70 epochs before predicting any lesion, and it missed most small lesions (low recall). The following changes were investigated; each one targets one of these weaknesses. The network, the patch sampling, the sliding-window inference and the 1.2 mm resolution stay the same as in stage 3.
+
+\textbf{Transfer learning.} Instead of random weights, the clinical model starts from the weights of the DOLCHID model of stage 3 (fold 0, trained only on DOLCHID scans, so no clinical scan is seen before training). Both datasets are CBCT scans of the jaw preprocessed in the same way, so the network already knows what bone, teeth and a cyst-like cavity look like and only has to adapt to the new scanners and fields of view. A lower learning rate ($5 \cdot 10^{-4}$ instead of $10^{-3}$) is used so that the pretrained features are adjusted and not overwritten. The DOLCHID data is used only for this initialisation, not as additional training data.
+
+\textbf{Loss functions for small lesions.} With $p_i$ the predicted probability and $g_i$ the expert label of voxel $i$, three alternatives to Dice + BCE were compared, all of which give more weight to the lesion voxels:
+\begin{itemize}
+	\item \textbf{Dice + weighted BCE:} in the BCE term, every lesion voxel is weighted $w = 10$ times more than a background voxel: $-\frac{1}{N}\sum_i \left[ w\, g_i \log p_i + (1-g_i)\log(1-p_i) \right]$, so a missed lesion voxel costs ten times more than a false one.
+	\item \textbf{Tversky + BCE} \cite{salehi2017tversky}: $1 - \frac{TP}{TP + \alpha FP + \beta FN}$ with $TP = \sum_i p_i g_i$, $FP = \sum_i p_i (1-g_i)$, $FN = \sum_i (1-p_i) g_i$ and $\alpha = 0.3$, $\beta = 0.7$. It is the Dice loss with false negatives weighted more than false positives, to increase recall.
+	\item \textbf{Dice + focal} \cite{lin2017focal}: the focal term $-\frac{1}{N}\sum_i (1-p_{t,i})^{\gamma} \log p_{t,i}$, with $p_{t,i} = p_i$ for lesion voxels and $1-p_i$ for background voxels, and $\gamma = 2$. The factor $(1-p_t)^{\gamma}$ is close to 0 for voxels that are already classified correctly with confidence (most of the background), so the loss concentrates on the hard voxels, typically the borders and the small lesions.
+\end{itemize}
+
+\textbf{Stronger augmentation.} Besides the left-right flip, each training patch is rotated by a random angle of up to $\pm 10^{\circ}$ around each axis and scaled by a random factor in $[0.9, 1.1]$ (the mask with nearest-neighbour interpolation, so it stays binary), its brightness is multiplied by a factor in $[0.85, 1.15]$, its contrast is changed with a random gamma in $[0.8, 1.2]$, and Gaussian noise ($\sigma = 0.03$) is added. This simulates patients positioned differently and scanners with different contrast.
+
+\textbf{Learning-rate schedule.} The learning rate decreases from $\eta_0$ to 0 along a cosine curve \cite{loshchilov2017sgdr}, $\eta_e = \frac{\eta_0}{2}\left(1 + \cos\frac{\pi e}{E}\right)$ for epoch $e$ of $E$: large steps at the start and small steps at the end, so that the model settles instead of oscillating between epochs.
+
+\textbf{Post-processing.} Keeping only the largest connected region of the prediction, to remove false detections in other parts of the volume.
+
+\textbf{Test-time augmentation (TTA).} Each scan is predicted twice, as it is and mirrored left-right; the second prediction is mirrored back and the two probability maps are averaged before thresholding.
+
+\textbf{Other architectures.} Two networks with a different design were trained with the same patches and loss:
+\begin{itemize}
+	\item \textbf{SegResNet} \cite{myronenko2019segresnet}, a convolutional encoder-decoder with residual blocks and group normalisation (winner of the BraTS 2018 brain tumour challenge), configured with 4.7 M parameters, the same size as our U-Net, and trained from random weights;
+	\item \textbf{SwinUNETR} \cite{hatamizadeh2022swinunetr}, a Transformer encoder (Swin Transformer, self-attention in local 3D windows) with a convolutional decoder, 62.2 M parameters. Its encoder starts from weights pretrained by self-supervised learning on about 5\,000 CT volumes \cite{tang2022selfsupervised}, so it is also a transfer-learning model. It uses $96^3$ patches, the size used in its original work, to fit in the GPU memory.
+\end{itemize}
+
+\textbf{Explainability (Grad-CAM).} To see which regions drive the prediction, Grad-CAM \cite{selvaraju2017gradcam} was adapted to segmentation. The target score $S$ is the sum of the predicted probabilities inside the predicted lesion region. For the feature maps $A^k$ entering the last decoder level (half the input resolution), the weight of each channel is the mean gradient $\alpha_k = \frac{1}{Z}\sum_i \frac{\partial S}{\partial A^k_i}$, and the relevance map is $\text{ReLU}\left(\sum_k \alpha_k A^k\right)$, upsampled to the input size and normalised to $[0,1]$. High values mark the voxels that increase the model's lesion output.
 
 \chapter{Application (Study case)}
 \label{chapter:application}
@@ -327,7 +449,7 @@ The interface talks to the backend through a REST interface (for actions and dat
 	\item \textbf{Database:} SQLite through SQLAlchemy (PostgreSQL can be used later);
 	\item \textbf{Real-time updates:} STOMP over WebSocket;
 	\item \textbf{Frontend:} React, Vite, TypeScript, axios;
-	\item \textbf{AI} PyTorch, MONAI, nibabel; nnU-Net planned.
+	\item \textbf{AI:} PyTorch, MONAI, nibabel, SciPy, Google Colab (T4 GPU) for training.
 \end{itemize}
 
 
@@ -335,28 +457,15 @@ The interface talks to the backend through a REST interface (for actions and dat
 \section{Testing of the codebase}
 \label{section:appTesting}
 
-Asserts, unitTestings, coverage, etc.
+% TODO: describe the tests of the backend and frontend (unit tests, coverage).
 
 
 \section{Numerical validation}
 \label{section:numericalValidation}
 
-Explain the experimental methodology and the numerical results obtained with your approach and the state of art approache(s).
-
-Try to perform a comparison of several approaches.
-
-Statistical validation of the results.
-
 
 \subsection{Methodology}
 \label{section:methodology}
-
-\begin{itemize}
-	\item What are criteria you are using to evaluate your method? 
-	\item What specific hypotheses does your experiment test? Describe the experimental methodology that you used. 
-	\item What are the dependent and independent variables? 
-	\item What is the training/test data that was used, and why is it realistic or interesting? Exactly what performance data did you collect and how are you presenting and analyzing it? Comparisons to competing methods that address the same problem are particularly useful.
-\end{itemize}
 
 \subsubsection{Segmentation}
 
@@ -394,11 +503,78 @@ Voxel accuracy is not used: since the lesion is a very small part of the volume,
 	\end{center}
 \end{table}
 
+\subsubsection{Segmentation, stage 3: full and clinical data}
+
+\textbf{Additional criteria.} Besides Dice and hit rate, we report voxel-level precision $|P \cap G| / |P|$ (how much of the predicted region is lesion) and recall $|P \cap G| / |G|$ (how much of the lesion is found).
+
+\textbf{Hypotheses.} (H1) Training on all available DOLCHID scans instead of 100 improves the segmentation. (H2) The same method transfers to clinical scans from a different source, with a different scanner and field of view.
+
+\textbf{Data split.} Both datasets are evaluated with 5-fold cross-validation, so that every scan is tested exactly once. For fold $k$, fold $k$ is the test set, fold $(k+1) \bmod 5$ is the validation set used to select the best epoch, and the remaining three folds are used for training (about 157 DOLCHID scans or about 69 clinical scans). DOLCHID uses the shared \texttt{folds.csv}, so the test folds are the same as for the classifier. The clinical folds are stratified by lesion class and grouped by patient (\texttt{StratifiedGroupKFold}, seed 42), so that the mandible and maxilla scans of the same patient are never split between training and test. Results are reported as mean $\pm$ standard deviation over the five folds.
+
+\begin{table}[htbp]
+	\caption{Hyperparameters, stage 3 (the network, loss and optimiser are the same as in Table~\ref{tab:segHyper}).}
+	\label{tab:segHyperS3}
+	\begin{center}
+		\begin{tabular}{p{150pt}p{140pt}p{150pt}}
+			\textbf{Parameter} & \textbf{DOLCHID} & \textbf{Clinical} \\
+			\hline\hline
+			Input & full volume, $128^3$ & patches $128^3$ from $192 \times 192 \times 160$ \\
+			Training scans per fold & $\approx 157$ & $\approx 69$ \\
+			Epochs & 100 (validation every epoch) & 200 (validation every 5 epochs) \\
+			Lesion-centred patches & -- & 50\% \\
+			Inference & full volume & sliding window, 25\% overlap \\
+			Precision & mixed (float16) & float32 \\
+			Gradient clipping & norm 1.0 & norm 1.0 \\
+			Training time per fold (T4 GPU) & $\approx 16$ min & $\approx 29$ min \\
+		\end{tabular}
+	\end{center}
+\end{table}
+
+
+
+\subsubsection{Segmentation, stage 4: improvements on the clinical data}
+
+\textbf{Criteria.} The changes are evaluated on three criteria:
+\begin{itemize}
+	\item \textbf{performance}: Dice, hit rate, precision and recall, as in stage 3, and additionally the Dice per lesion size. The 115 clinical lesions are divided into three equal groups by volume: small (92--2\,091 mm$^3$, 39 cases), medium (2\,098--6\,086 mm$^3$, 37 cases) and large (6\,816--37\,613 mm$^3$, 39 cases);
+	\item \textbf{size and speed}: number of parameters, size of the model file, and prediction time for a whole scan on the T4 GPU and on the CPU of the Colab machine (the application backend has no GPU);
+	\item \textbf{explainability}: Grad-CAM relevance maps for the best, the median and the worst test scan.
+\end{itemize}
+
+\textbf{Hypotheses.} (H3) Starting from the DOLCHID model (transfer learning) improves the clinical segmentation, especially for small lesions. (H4) A loss that gives more weight to the lesion voxels improves recall and the small lesions. (H5) Keeping only the largest connected region removes false detections and improves the Dice. (H6) A different architecture (SegResNet, or the pretrained Transformer SwinUNETR) segments better than the U-Net.
+
+\textbf{Protocol.} The clinical folds of stage 3 are kept, so all results are directly comparable. The work was done in two steps, to fit in the free GPU time:
+\begin{enumerate}
+	\item \textbf{Screening on fold 0} (22 test scans, validation on fold 1): the four transfer-learning variants A--D (Table~\ref{tab:segHyperS4}) are trained with the stage 3 settings, so that only the initialisation and the loss change. The stage 3 models are evaluated again with the same code, with and without post-processing.
+	\item \textbf{Final model on all 5 folds}: the variant with the best validation Dice, with the stronger augmentation, the cosine schedule and 250 epochs. It is compared with the stage 3 model on all 115 scans, with and without post-processing and TTA.
+\end{enumerate}
+The other architectures (SegResNet, SwinUNETR) are trained on fold 0 only, because one fold already took between one and more than two hours of GPU time.
+
+\textbf{Variables.} Independent: initialisation, loss, augmentation, learning-rate schedule, post-processing, test-time augmentation and architecture. Dependent: the metrics above.
+
+\begin{table}[htbp]
+	\caption{Stage 4 experiments on the clinical data. All use patches with 50\% lesion-centred sampling ($128^3$, batch 2; SwinUNETR $96^3$, batch 1), AdamW with weight decay $10^{-5}$, float32 and validation every 5 epochs.}
+	\label{tab:segHyperS4}
+	\begin{center}
+		\small
+		\begin{tabular}{p{88pt}p{66pt}p{80pt}p{74pt}p{55pt}p{28pt}}
+			\textbf{Experiment} & \textbf{Initialisation} & \textbf{Loss} & \textbf{Augmentation, schedule} & \textbf{Epochs, LR} & \textbf{Folds} \\
+			\hline\hline
+			Stage 3 (baseline) & random & Dice + BCE & basic, constant & 200, $10^{-3}$ & 0--4 \\
+			A: transfer & DOLCHID & Dice + BCE & basic, constant & 200, $5 \cdot 10^{-4}$ & 0 \\
+			B: transfer + wBCE & DOLCHID & Dice + weighted BCE & basic, constant & 200, $5 \cdot 10^{-4}$ & 0 \\
+			C: transfer + Tversky & DOLCHID & Tversky + BCE & basic, constant & 200, $5 \cdot 10^{-4}$ & 0 \\
+			D: transfer + focal & DOLCHID & Dice + focal & basic, constant & 200, $5 \cdot 10^{-4}$ & 0 \\
+			\textbf{Final} & DOLCHID & Dice + focal & strong, cosine & 250, $5 \cdot 10^{-4}$ & 0--4 \\
+			SegResNet & random & Dice + focal & basic, constant & 200, $5 \cdot 10^{-4}$ & 0 \\
+			SwinUNETR & self-supervised (CT) & Dice + focal & basic, constant & 60, $10^{-4}$ & 0 \\
+		\end{tabular}
+	\end{center}
+\end{table}
+
 
 \subsection{Data}
 \label{section:data}
-
-Describe the used data.
 
 \textbf{Source.} We use DOLCHID \cite{huang2025dolchid}, released publicly on figshare by its authors. It contains 262 CBCT volumes in NIfTI format, each with an expert segmentation mask of the lesion and a lesion subtype confirmed by histopathology. The data is used only for this academic project; it is not redistributed and is stored only in the team members' private storage.
 
@@ -408,8 +584,8 @@ Describe the used data.
 	\caption{DOLCHID: number of scans and median lesion volume per class.}
 	\label{tab:dataStats}
 	\begin{center}
-		\begin{tabular}{lccc}
-			\textbf{Class} & \textbf{Scans} & \textbf{Median lesion volume (mm$^3$)} & \textbf{Equivalent sphere diameter (mm)} \\
+		\begin{tabular}{p{170pt}p{40pt}p{100pt}p{110pt}}
+			\textbf{Class} & \textbf{Scans} & \textbf{Median volume (mm$^3$)} & \textbf{Equiv. sphere diameter (mm)} \\
 			\hline\hline
 			AME (ameloblastoma) & 72 & 18\,631 & 32.9 \\
 			KCOT (keratocystic odontogenic tumour) & 92 & 11\,683 & 28.2 \\
@@ -421,10 +597,49 @@ Describe the used data.
 	\end{center}
 \end{table}
 
+\textbf{Clinical dataset.} In stage 3 we also use a clinical dataset provided by the clinical partner of the project (dr. Sorana Eftimie): CBCT examinations of 122 patients with lesions of the mandible (84) or the maxilla (38), segmented by clinicians in 3D Slicer. Each case contains the DICOM examination, the 3D Slicer project with the volumetric segmentation and the lesion labels; some patients have more than one lesion. Most scans come from a Planmeca scanner ($575 \times 575 \times 433$ voxels at 0.4 mm); the others have 0.2--0.42 mm voxels and fields of view between about 100 and 230 mm. The data is used only for this project, kept in private storage, not redistributed and not committed to the repository; cases are identified only by codes.
+
+\textbf{Labels.} The lesion types are ameloblastoma (AME), dentigerous cyst (DC), odontoma, keratocystic odontogenic tumour (KCOT) and radicular cyst. Residual cysts were labelled separately by the clinicians, but they are the same type of lesion and, as indicated by the data provider, are merged with radicular cysts (RC). Compared with DOLCHID, the distribution is reversed: radicular cysts, the smallest lesions, form more than half of the data, and odontoma is a class that does not exist in DOLCHID (Table~\ref{tab:clinicData}).
+
+\begin{table}[htbp]
+	\caption{Clinical dataset after cleaning (115 cases).}
+	\label{tab:clinicData}
+	\begin{center}
+		\begin{tabular}{lc}
+			\textbf{Class} & \textbf{Cases} \\
+			\hline\hline
+			RC (radicular and residual cyst) & 62 \\
+			DC (dentigerous cyst) & 23 \\
+			KCOT & 15 \\
+			AME (ameloblastoma) & 8 \\
+			Odontoma & 6 \\
+			Mixed (KCOT and DC in the same scan) & 1 \\
+			\hline
+			Total (80 mandible, 35 maxilla) & 115 \\
+		\end{tabular}
+	\end{center}
+\end{table}
+
+\begin{table}[htbp]
+	\caption{Clinical cases excluded from the experiments.}
+	\label{tab:clinicExcluded}
+	\begin{center}
+		\begin{tabular}{lp{300pt}}
+			\textbf{Case} & \textbf{Reason} \\
+			\hline\hline
+			\texttt{max\_P421} & no 3D Slicer project, so no segmentation \\
+			\texttt{mand\_T17} & empty segmentation \\
+			\texttt{mand\_T49} & the mask is a rectangular box around the lower face, not a lesion outline \\
+			\texttt{mand\_P1503} & annotation fragment of about 7 mm$^3$ \\
+			\texttt{mand\_P147} & voxel size missing from the files (stored as 1 mm) \\
+			\texttt{max\_P277}, \texttt{max\_P529} & identical copies of the mandible cases with the same code \\
+		\end{tabular}
+	\end{center}
+\end{table}
+
+
 \subsection{Results}
 \label{section:results}
-
-Present the quantitative results of your experiments. Graphical data presentation such as graphs and histograms are frequently better than tables. What are the basic differences revealed in the data. Are they statistically significant?
 
 \subsubsection{Segmentation}
 
@@ -465,15 +680,255 @@ On the test set the model reaches a mean Dice of $0.644 \pm 0.299$ and locates t
 
 Figure \ref{fig:segExamples} shows correctly and incorrectly predicted examples. In KCOT\_78 and KCOT\_72 (Dice 0.93 and 0.94) the predicted outline almost coincides with the expert one. In AME\_47 the lesion is small and lies next to a metal implant whose artefacts (bright streaks) distort the image, and the model finds nothing. In KCOT\_8 the model marks a small region on the opposite side of the mandible and misses the real lesion (a false detection).
 
+\subsubsection{Segmentation, stage 3: full and clinical data}
+
+\textbf{DOLCHID, 5-fold cross-validation.} Trained on all available scans, the U-Net reaches a Dice of $0.664 \pm 0.047$ and locates the lesion in $85.5\% \pm 4.4$ of the scans (Tables~\ref{tab:s3Folds} and~\ref{tab:s3DolchidClass}). The folds are close to each other (Dice 0.600--0.724), so the result does not depend on a particular test set. On fold 0, the test set of stage 2, the result is practically unchanged (Dice 0.642 versus 0.644, hit rate 84.9\% versus 88.7\%, a difference of two scans). Precision (0.772) is higher than recall (0.639): what the model marks is usually lesion, but it misses parts of lesions or whole small lesions.
+
+\begin{table}[htbp]
+	\caption{Test results per fold (5-fold cross-validation).}
+	\label{tab:s3Folds}
+	\begin{center}
+		\begin{tabular}{c|cc|cc}
+			& \multicolumn{2}{c|}{\textbf{DOLCHID}} & \multicolumn{2}{c}{\textbf{Clinical (patches)}} \\
+			\textbf{Fold} & \textbf{Dice} & \textbf{Hit rate} & \textbf{Dice} & \textbf{Hit rate} \\
+			\hline\hline
+			0 & 0.642 & 84.9\% & 0.276 & 59.1\% \\
+			1 & 0.666 & 84.9\% & 0.258 & 52.2\% \\
+			2 & 0.600 & 78.8\% & 0.331 & 63.6\% \\
+			3 & 0.691 & 88.5\% & 0.320 & 54.2\% \\
+			4 & 0.724 & 90.4\% & 0.237 & 45.8\% \\
+			\hline
+			\textbf{Mean $\pm$ std} & \textbf{0.664 $\pm$ 0.047} & \textbf{85.5\% $\pm$ 4.4} & \textbf{0.284 $\pm$ 0.040} & \textbf{55.0\% $\pm$ 6.8} \\
+		\end{tabular}
+	\end{center}
+\end{table}
+
+\begin{table}[htbp]
+	\caption{DOLCHID, results per class (all 262 scans, each tested once).}
+	\label{tab:s3DolchidClass}
+	\begin{center}
+		\begin{tabular}{lcccc}
+			\textbf{Class} & \textbf{Dice} & \textbf{Hit rate} & \textbf{Precision} & \textbf{Recall} \\
+			\hline\hline
+			AME & 0.752 & 97.2\% & 0.860 & 0.708 \\
+			KCOT & 0.690 & 91.3\% & 0.822 & 0.652 \\
+			DC & 0.610 & 75.0\% & 0.702 & 0.592 \\
+			RC & 0.547 & 68.5\% & 0.619 & 0.562 \\
+			\hline
+			\textbf{All} & 0.664 & 85.5\% & 0.772 & 0.639 \\
+		\end{tabular}
+	\end{center}
+\end{table}
+
+\begin{figure}[htbp]
+	\centering
+	\includegraphics[width=\textwidth]{figures/s3_dolchid_curves.png}
+	\caption{DOLCHID: training loss and validation Dice for the five folds.}
+	\label{fig:s3DolchidCurves}
+\end{figure}
+
+Figure~\ref{fig:s3DolchidCurves} shows the same behaviour in all folds: about 15 epochs of predicting only background, a fast rise, and a plateau of the validation Dice at 0.60--0.70 from epoch 50, while the training loss keeps decreasing (from 1.6 to about 0.11), a sign of overfitting. Figure~\ref{fig:s3DolchidExamples} shows the best and worst cases: two ameloblastomas segmented almost perfectly (Dice 0.95), a small radicular cyst that is missed (\texttt{RC\_9}), and a case where the model marks a region in the cervical spine and misses the small cyst in the anterior mandible (\texttt{RC\_49}).
+
+\begin{figure}[htbp]
+	\centering
+	\includegraphics[width=\textwidth]{figures/s3_dolchid_examples.png}
+	\caption{DOLCHID: the two worst and the two best cases over all folds. Red: expert mask; green: model prediction.}
+	\label{fig:s3DolchidExamples}
+\end{figure}
+
+\textbf{Clinical dataset.} Three configurations were tried (Table~\ref{tab:s3Clinic}). Training on the full volumes, as for DOLCHID, did not work: the model needed 60--70 epochs to start detecting lesions, and in several epochs every training step was skipped because of numerical overflow (Figure~\ref{fig:s3ClinicFullCurves}). Patch-based training with mixed precision improved the hit rate on fold 0 (40.9\%), but 16-bit overflow affected about two thirds of the training steps and made the validation predictions invalid after epoch 80. With patch-based training in full precision, no step was skipped, and the model reaches a Dice of $0.284 \pm 0.040$ and a hit rate of $55.0\% \pm 6.8$.
+
+\begin{table}[htbp]
+	\caption{Clinical dataset: training configurations (same U-Net and hyperparameters).}
+	\label{tab:s3Clinic}
+	\begin{center}
+		\begin{tabular}{lcccc}
+			\textbf{Configuration} & \textbf{Dice} & \textbf{Hit rate} & \textbf{Precision} & \textbf{Recall} \\
+			\hline\hline
+			Full volume, mixed precision, 5 folds & 0.083 $\pm$ 0.054 & 18.4\% & 0.150 & 0.291 \\
+			Patches, mixed precision, fold 0 only & 0.137 & 40.9\% & -- & -- \\
+			Patches, full precision, 5 folds & \textbf{0.284 $\pm$ 0.040} & \textbf{55.0\%} & 0.469 & 0.248 \\
+		\end{tabular}
+	\end{center}
+\end{table}
+
+\begin{figure}[htbp]
+	\centering
+	\includegraphics[width=\textwidth]{figures/s3_clinic_fullvolume_curves.png}
+	\caption{Clinical dataset, full-volume training: the validation Dice stays near 0; the drops of the training loss to 0 are epochs in which every step overflowed and was skipped.}
+	\label{fig:s3ClinicFullCurves}
+\end{figure}
+
+\begin{table}[htbp]
+	\caption{Clinical dataset (patches, full precision), results per class.}
+	\label{tab:s3ClinicClass}
+	\begin{center}
+		\begin{tabular}{lccccc}
+			\textbf{Class} & \textbf{Cases} & \textbf{Dice} & \textbf{Hit rate} & \textbf{Precision} & \textbf{Recall} \\
+			\hline\hline
+			KCOT & 15 & 0.376 & 66.7\% & 0.635 & 0.315 \\
+			AME & 8 & 0.327 & 75.0\% & 0.546 & 0.269 \\
+			RC & 62 & 0.279 & 56.5\% & 0.497 & 0.238 \\
+			DC & 23 & 0.276 & 43.5\% & 0.371 & 0.257 \\
+			Odontoma & 6 & 0.011 & 16.7\% & 0.008 & 0.031 \\
+			Mixed & 1 & 0.692 & 100\% & 0.593 & 0.830 \\
+			\hline
+			\textbf{All} & 115 & 0.284 & 55.0\% & 0.469 & 0.248 \\
+		\end{tabular}
+	\end{center}
+\end{table}
+
+\begin{figure}[htbp]
+	\centering
+	\includegraphics[width=\textwidth]{figures/s3_clinic_curves.png}
+	\caption{Clinical dataset, patch-based training in full precision: training loss and validation Dice (every 5 epochs) for the five folds.}
+	\label{fig:s3ClinicCurves}
+\end{figure}
+
+\begin{figure}[htbp]
+	\centering
+	\includegraphics[width=\textwidth]{figures/s3_clinic_examples.png}
+	\caption{Clinical dataset: the two worst and the two best cases over all folds. Red: expert mask; green: model prediction.}
+	\label{fig:s3ClinicExamples}
+\end{figure}
+
+Figure~\ref{fig:s3ClinicExamples} shows that the failures are small mandibular lesions that are missed entirely (\texttt{mand\_P119}, and \texttt{mand\_P149}, a scan with a small field of view), while the best cases reach a Dice of 0.79: a maxillary lesion whose outline is found but slightly too small (\texttt{max\_T6}), consistent with the low recall, and a patient with two lesions, both detected (\texttt{max\_P222}).
+
+\subsubsection{Segmentation, stage 4: improvements on the clinical data}
+
+\textbf{Screening on fold 0.} All four transfer-learning variants learn from the first epochs (Figure~\ref{fig:s4Screening}): their validation Dice is about 0.3 at epoch 25, while the stage 3 model predicts only background for 60 epochs. Their best validation Dice (0.42--0.43) is clearly above the stage 3 value (0.33). On the test scans (Table~\ref{tab:s4Screening}), transfer learning improves mostly the small lesions (Dice 0.04 $\rightarrow$ 0.16--0.24), while the large lesions get slightly worse. Among the losses, Dice + focal (D) gives the best validation Dice, test Dice, precision and recall, so it was chosen for the final model. The weighted BCE and the Tversky loss did not improve on plain transfer learning (A). Keeping only the largest region lowers the Dice of every model.
+
+\begin{table}[htbp]
+	\caption{Screening on fold 0 (22 test scans). LR = Dice after keeping only the largest region; S/M/L = Dice for small, medium and large lesions.}
+	\label{tab:s4Screening}
+	\begin{center}
+		\footnotesize
+		\begin{tabular}{lccccccccc}
+			\textbf{Experiment} & \textbf{Val Dice} & \textbf{Dice} & \textbf{Dice LR} & \textbf{Hit rate} & \textbf{Prec.} & \textbf{Recall} & \textbf{S} & \textbf{M} & \textbf{L} \\
+			\hline\hline
+			Stage 3 & 0.330 & 0.276 & 0.231 & 59.1\% & 0.519 & 0.263 & 0.042 & 0.355 & \textbf{0.337} \\
+			A: transfer & 0.427 & 0.302 & 0.280 & 54.5\% & 0.537 & 0.278 & \textbf{0.243} & 0.390 & 0.256 \\
+			B: transfer + wBCE & 0.426 & 0.285 & 0.260 & 54.5\% & 0.570 & 0.257 & 0.157 & 0.385 & 0.267 \\
+			C: transfer + Tversky & 0.417 & 0.265 & 0.264 & 59.1\% & 0.520 & 0.268 & 0.198 & 0.305 & 0.268 \\
+			D: transfer + focal & \textbf{0.432} & \textbf{0.317} & 0.304 & 54.5\% & \textbf{0.584} & \textbf{0.291} & 0.235 & \textbf{0.395} & 0.293 \\
+		\end{tabular}
+	\end{center}
+\end{table}
+
+\begin{figure}[htbp]
+	\centering
+	\includegraphics[width=0.85\textwidth]{figures/s4_screening_curves.png}
+	\caption{Validation Dice on fold 0 for the stage 3 model and the four transfer-learning variants.}
+	\label{fig:s4Screening}
+\end{figure}
+
+\textbf{Final model, 5 folds.} The final model (transfer learning, Dice + focal, strong augmentation, cosine schedule, 250 epochs) reaches a Dice of $0.360 \pm 0.073$, compared with $0.284 \pm 0.040$ for the stage 3 model (Table~\ref{tab:s4Final}), an improvement of 27\%. It is better on every fold (Table~\ref{tab:s4Folds}); if the two models were equally good, this would happen by chance with a probability of $1/2^5 \approx 3\%$ (one-sided sign test). Precision and recall both increase, so the model finds more of each lesion without marking more wrong regions. The Dice improves for all lesion sizes: the small lesions almost double (0.118 $\rightarrow$ 0.221), and, unlike in the screening, the large lesions also improve (0.413 $\rightarrow$ 0.491), which we attribute to the stronger augmentation and the cosine schedule. The hit rate increases only slightly (54.8\% $\rightarrow$ 56.5\%). The standard deviation over folds is larger, mostly because fold 2 is much better (0.465) than fold 4 (0.284). Training took about 37 minutes per fold.
+
+\begin{table}[htbp]
+	\caption{Clinical data, 5-fold cross-validation (115 scans). Hit rate, precision and recall are averaged over scans, so the stage 3 hit rate differs slightly from the mean over folds in Table~\ref{tab:s3Folds}.}
+	\label{tab:s4Final}
+	\begin{center}
+		\small
+		\begin{tabular}{lcccccccc}
+			\textbf{Model} & \textbf{Dice} & \textbf{Dice LR} & \textbf{Hit rate} & \textbf{Prec.} & \textbf{Recall} & \textbf{S} & \textbf{M} & \textbf{L} \\
+			\hline\hline
+			Stage 3 & 0.284 $\pm$ 0.040 & 0.261 & 54.8\% & 0.469 & 0.248 & 0.118 & 0.323 & 0.413 \\
+			\textbf{Final} & \textbf{0.360 $\pm$ 0.073} & 0.338 & 56.5\% & 0.543 & \textbf{0.323} & \textbf{0.221} & \textbf{0.367} & \textbf{0.491} \\
+			Final + TTA & 0.351 $\pm$ 0.081 & -- & \textbf{59.1\%} & \textbf{0.576} & 0.312 & 0.212 & 0.360 & 0.481 \\
+		\end{tabular}
+	\end{center}
+\end{table}
+
+\begin{table}[htbp]
+	\caption{Clinical data, test results per fold: stage 3 versus the final model.}
+	\label{tab:s4Folds}
+	\begin{center}
+		\begin{tabular}{c|cc|cc}
+			& \multicolumn{2}{c|}{\textbf{Dice}} & \multicolumn{2}{c}{\textbf{Hit rate}} \\
+			\textbf{Fold} & \textbf{Stage 3} & \textbf{Final} & \textbf{Stage 3} & \textbf{Final} \\
+			\hline\hline
+			0 & 0.276 & \textbf{0.299} & 59.1\% & 54.5\% \\
+			1 & 0.258 & \textbf{0.367} & 52.2\% & 52.2\% \\
+			2 & 0.331 & \textbf{0.465} & 63.6\% & 72.7\% \\
+			3 & 0.320 & \textbf{0.387} & 54.2\% & 62.5\% \\
+			4 & 0.237 & \textbf{0.284} & 45.8\% & 41.7\% \\
+			\hline
+			\textbf{Mean $\pm$ std} & 0.284 $\pm$ 0.040 & \textbf{0.360 $\pm$ 0.073} & 55.0\% $\pm$ 6.8 & 56.7\% $\pm$ 11.6 \\
+		\end{tabular}
+	\end{center}
+\end{table}
+
+Per class (Table~\ref{tab:s4Class}), the four main lesion types all improve, ameloblastoma the most (0.327 $\rightarrow$ 0.499). For radicular cysts the Dice increases but the hit rate decreases (56.5\% $\rightarrow$ 51.6\%): the outlines of the found cysts are better, but a few more small cysts are missed. Odontomas are still not found.
+
+\begin{table}[htbp]
+	\caption{Clinical data, results per class: stage 3 versus the final model.}
+	\label{tab:s4Class}
+	\begin{center}
+		\begin{tabular}{lcccccc}
+			& & \multicolumn{2}{c}{\textbf{Dice}} & \multicolumn{2}{c}{\textbf{Hit rate}} & \\
+			\textbf{Class} & \textbf{Cases} & \textbf{Stage 3} & \textbf{Final} & \textbf{Stage 3} & \textbf{Final} & \textbf{Final recall} \\
+			\hline\hline
+			AME & 8 & 0.327 & \textbf{0.499} & 75.0\% & 87.5\% & 0.441 \\
+			KCOT & 15 & 0.376 & \textbf{0.403} & 66.7\% & 73.3\% & 0.347 \\
+			DC & 23 & 0.276 & \textbf{0.391} & 43.5\% & 60.9\% & 0.354 \\
+			RC & 62 & 0.279 & \textbf{0.349} & 56.5\% & 51.6\% & 0.315 \\
+			Odontoma & 6 & 0.011 & 0.007 & 16.7\% & 0.0\% & 0.006 \\
+			Mixed & 1 & 0.692 & 0.651 & 100\% & 100\% & 0.776 \\
+			\hline
+			\textbf{All} & 115 & 0.284 & \textbf{0.360} & 54.8\% & 56.5\% & 0.323 \\
+		\end{tabular}
+	\end{center}
+\end{table}
+
+\textbf{Post-processing and test-time augmentation.} Keeping only the largest region lowers the Dice of the final model from 0.360 to 0.338 (Table~\ref{tab:s4Final}), as it did for every model in the screening. Test-time augmentation makes the model slightly more cautious: precision and hit rate increase, but recall and Dice decrease (0.360 $\rightarrow$ 0.351), and the prediction time doubles. Neither is used in the final model.
+
+\textbf{Other architectures.} Table~\ref{tab:s4Arch} compares the architectures on fold 0, with the U-Net variant D, which uses the same loss and augmentation. SegResNet, trained from random weights, did not start learning within the GPU budget: its validation Dice was still 0 at epochs 25, 50 and 75, the training loss did not decrease (0.98--1.01), and the run was stopped by the Colab GPU limit after about 100 minutes; its best checkpoint (validation Dice 0.057) reaches a test Dice of 0.116. The pretrained SwinUNETR learned (validation Dice 0.33 at epoch 50) and reached a test Dice of 0.265, with a recall close to that of the U-Net, but with many more false detections (precision 0.341, hit rate 36.4\%), and one fold took 136 minutes.
+
+\begin{table}[htbp]
+	\caption{Architectures on fold 0 (22 test scans). All use Dice + focal and the basic augmentation.}
+	\label{tab:s4Arch}
+	\begin{center}
+		\footnotesize
+		\begin{tabular}{lcccccccc}
+			\textbf{Model} & \textbf{Initialisation} & \textbf{Epochs} & \textbf{Time} & \textbf{Dice} & \textbf{Hit rate} & \textbf{Prec.} & \textbf{Recall} & \textbf{Dice S} \\
+			\hline\hline
+			U-Net (D) & DOLCHID & 200 & 29 min & \textbf{0.317} & \textbf{54.5\%} & \textbf{0.584} & \textbf{0.291} & \textbf{0.235} \\
+			SegResNet & random & $>$75 (stopped) & $\approx$100 min & 0.116 & 27.3\% & 0.149 & 0.134 & 0.090 \\
+			SwinUNETR & self-supervised & 60 & 136 min & 0.265 & 36.4\% & 0.341 & 0.287 & 0.194 \\
+		\end{tabular}
+	\end{center}
+\end{table}
+
+\textbf{Size and speed.} The U-Net is the smallest and by far the fastest model (Table~\ref{tab:s4Cost}). It segments a whole scan in 0.18 s on the GPU and in about 8 s on the CPU, which is acceptable for the application. SegResNet has the same number of parameters but works at full resolution in its first levels and is about 7 times slower. SwinUNETR is 13 times larger and needs about 5 minutes per scan on the CPU.
+
+\begin{table}[htbp]
+	\caption{Model size and prediction time for one whole scan ($192 \times 192 \times 160$ voxels, sliding window). GPU: NVIDIA T4; CPU: Google Colab virtual machine.}
+	\label{tab:s4Cost}
+	\begin{center}
+		\begin{tabular}{lcccc}
+			\textbf{Model} & \textbf{Parameters} & \textbf{File size} & \textbf{GPU time / scan} & \textbf{CPU time / scan} \\
+			\hline\hline
+			\textbf{U-Net (final)} & \textbf{4.8 M} & \textbf{19 MB} & \textbf{0.18 s} & \textbf{7.8 s} \\
+			SegResNet & 4.7 M & 19 MB & 1.41 s & 52.7 s \\
+			SwinUNETR & 62.2 M & 256 MB & 7.73 s & 308.5 s \\
+		\end{tabular}
+	\end{center}
+\end{table}
+
+\textbf{Explainability.} Figure~\ref{fig:s4Gradcam} shows Grad-CAM for the best, the median and the worst test scan of fold 0. For \texttt{mand\_P23} (Dice 0.78) the predicted outline almost coincides with the expert one and the relevance is concentrated inside the lesion. For \texttt{max\_T29} (Dice 0.26, the median) the relevance is still on the lesion, but the predicted outline leaks out on one side and misses the lower part. For \texttt{mand\_P119} (Dice 0), a small lesion in the anterior mandible that was also missed in stage 3, the relevance is weak and scattered: the model did not find anything suspicious in the image. The regular dot pattern of the maps comes from the half-resolution layer and the transposed convolutions of the decoder, not from the image.
+
+\begin{figure}[htbp]
+	\centering
+	\includegraphics[width=0.85\textwidth]{figures/s4_gradcam.png}
+	\caption{Final model, fold 0: the best (top), median and worst (bottom) test scan. Left: CBCT slice; middle: expert mask (red) and prediction (green); right: Grad-CAM relevance (red = high).}
+	\label{fig:s4Gradcam}
+\end{figure}
+
+
+
 
 \subsection{Discussion}
 \label{section:discussion}
-
-\begin{itemize}
-	\item Is your hypothesis supported? 
-	\item What conclusions do the results support about the strengths and weaknesses of your method compared to other methods? 
-	\item How can the results be explained in terms of the underlying properties of the algorithm and/or the data. 
-\end{itemize}
 
 \subsubsection{Segmentation}
 
@@ -485,97 +940,79 @@ The differences between classes follow lesion size (Table \ref{tab:dataStats}). 
 
 \textbf{Next steps.} 5-fold cross-validation on all training scans, reported as mean $\pm$ standard deviation; keeping only the largest connected component of the prediction to remove false detections; and stronger models, nnU-Net or U-Mamba2 and the Transformer-based SwinUNETR, compared with this baseline.
 
+\subsubsection{Segmentation, stage 3: full and clinical data}
+
+\textbf{H1 is not supported.} Using about 157 instead of 100 training scans did not change the result on the common test fold (Dice 0.642 versus 0.644), and the learning curves show overfitting after about 50 epochs. The method, not the amount of data, limits the performance: the reduced resolution loses the borders of small lesions, and the augmentation is weak (only flips and brightness).
+
+\textbf{H2 is not supported.} On the clinical scans the same method reaches less than half of the DOLCHID Dice (0.284 versus 0.664); every DOLCHID fold is above every clinical fold, so the difference is far larger than the variation between folds. The main reasons are: (1) fewer training scans (about 69 per fold); (2) a larger field of view, in which the lesion is a much smaller part of the volume; (3) scans from different scanners, with different voxel sizes and fields of view; (4) a majority of small radicular cysts; and (5) training that had not converged, since the validation Dice was still increasing at epoch 200. The low recall (0.248) shows that the model mostly misses lesion voxels rather than inventing lesions. Odontomas are almost never found: unlike the other lesions, which are dark cyst-like cavities, they are calcified and appear bright like teeth, and with only 6 examples the network does not learn them.
+
+\textbf{Comparison with the state of the art.} Table~\ref{tab:sota} compares our results with the related work. Liu et al.\ \cite{liu2024jaw} report a Dice of 87.2\% with a modified nnU-Net at full resolution, on 368 scans with five lesion types. Their data is not public, so the numbers are not directly comparable, but the gap shows the potential of a self-configuring, full-resolution method. The DOLCHID authors \cite{huang2025dolchid} report no segmentation results, so our DOLCHID values are, to our knowledge, the first reported segmentation baseline on this dataset. TransUNet \cite{chen2024transunet} was evaluated on non-dental data and is not included in the comparison.
+
+\begin{table}[htbp]
+	\caption{Comparison with related work (lesion segmentation on CBCT).}
+	\label{tab:sota}
+	\begin{center}
+		\begin{tabular}{lp{140pt}lc}
+			\textbf{Work} & \textbf{Data} & \textbf{Method} & \textbf{Dice} \\
+			\hline\hline
+			Liu et al.\ \cite{liu2024jaw} & 368 CBCT, 5 lesion types, private & modified nnU-Net, full resolution & 0.872 \\
+			Ours & DOLCHID, 262 CBCT, 4 types, public & 3D U-Net, 1.2 mm & 0.664 $\pm$ 0.047 \\
+			Ours & clinical, 115 CBCT, 5 types & 3D U-Net, 1.2 mm, patches & 0.284 $\pm$ 0.040 \\
+			Ours, stage 4 & clinical, 115 CBCT, 5 types & 3D U-Net, transfer, Dice + focal & 0.360 $\pm$ 0.073 \\
+		\end{tabular}
+	\end{center}
+\end{table}
+
+\textbf{Limitations.} One training run per fold (no repeated runs with different seeds); 200 epochs were not enough on the clinical data; the reduced 1.2 mm resolution; and very few cases for AME, odontoma and mixed lesions in the clinical data.
+
+\textbf{Next steps (stage 4).} Transfer learning from the DOLCHID model to the clinical data, to avoid the long initial phase in which only background is predicted; longer training with a learning-rate schedule; stronger augmentation (rotation, scaling, noise); keeping only the largest connected component to remove false detections; and an architecture with a more global view (SwinUNETR).
+
+
+
+\subsubsection{Segmentation, stage 4: improvements on the clinical data}
+
+\textbf{H3 is supported.} Transfer learning from the DOLCHID model is the change with the largest effect: the long initial phase in which only background is predicted disappears, the best validation Dice increases from 0.33 to about 0.43, and the small lesions, the main weakness of stage 3, are segmented much better. The knowledge learned on 262 public scans is useful for clinical scans from other scanners.
+
+\textbf{H4 is partly supported.} The Dice + focal loss gave the best results, but its advantage over plain transfer learning on one fold (0.317 versus 0.302) is within the variation expected from 22 test scans. The weighted BCE and the Tversky loss did not help: the patch sampling already shows the network enough lesion voxels, so additional weighting of the lesion voxels in the loss brings little.
+
+\textbf{H5 is not supported.} Keeping only the largest region always lowered the Dice. Several patients have more than one lesion, and when the largest predicted region is a false detection, the real lesion is deleted.
+
+\textbf{H6 is not supported.} Neither of the other architectures was better than the U-Net. SegResNet, without pretraining, did not start learning in the available time, which confirms that on 115 scans a good initialisation matters more than the architecture. The pretrained SwinUNETR learned, but its results were below the U-Net with transfer from DOLCHID, probably because its pretraining used general CT scans, not CBCT scans of the jaw, and because a model with 62 M parameters needs more training data and time than we have.
+
+\textbf{Choice of the model for the application.} On the three criteria, the final U-Net (transfer learning, Dice + focal, strong augmentation, cosine schedule) is the best choice:
+\begin{itemize}
+	\item \textbf{performance}: the best Dice and recall of all models, with an improvement of 27\% over stage 3, on every fold and for every lesion size;
+	\item \textbf{size and speed}: 4.8 M parameters, a 19 MB file and about 8 s per scan on a CPU, so it can run in our backend without a GPU;
+	\item \textbf{explainability}: the Grad-CAM maps show that a correct prediction is based on the lesion itself, and a missed lesion produces a weak, scattered map, which can warn the physician that the result is not reliable.
+\end{itemize}
+
+\textbf{Comparison with stage 3 and the state of the art.} The final model improves the stage 3 clinical result from $0.284 \pm 0.040$ to $0.360 \pm 0.073$ (Table~\ref{tab:sota}). The gap to DOLCHID (0.664) and to the 0.872 of Liu et al.\ \cite{liu2024jaw} remains large. nnU-Net \cite{isensee2021nnunet}, the base of the method of Liu et al., and U-Mamba2 \cite{tan2025umamba2}, a recent model built on nnU-Net that won the ToothFairy3 challenge on dental CBCT segmentation, were not trained. Both use their own training framework and, by default, 1\,000 epochs per fold, far beyond the free GPU time available to us. U-Mamba2 also needs special GPU (CUDA) operations, so it could not run in our backend, which has no GPU. The SwinUNETR result suggests that, on this data, a larger model would not remove the main limitation, which is the small number of annotated clinical scans.
+
+\textbf{Why the clinical results stay low.} The same U-Net reaches 0.664 on DOLCHID. The clinical data has fewer scans (about 69 for training per fold), six lesion types with only 6--15 cases for some of them, a majority of small radicular cysts, and scans from several scanners. A lesion of 100 mm$^3$ has only about 60 voxels at 1.2 mm, so missing a few voxels at its border already lowers its Dice strongly. Odontomas (6 cases) are still not found: they are bright, calcified lesions, while all the other lesions are dark cavities, and the DOLCHID model used as the starting point has never seen one.
+
+\textbf{Limitations.} The loss functions and the other architectures were compared on a single fold (22 scans), so small differences are not significant. The test scans of fold 0 were also used to compare the screening variants, which can make the final result on fold 0 slightly optimistic; the other four folds are not affected. SegResNet and SwinUNETR were not trained until convergence. Each configuration was trained once, with one random seed. The Grad-CAM maps are computed at half the input resolution.
+
+\textbf{Next steps (stage 5).} Integrating the final model into the backend, in place of the simulated segmentation, and using the centre of the predicted lesion to crop the region given to the classifier. Further improvements would need more data: training on DOLCHID and clinical scans together instead of using DOLCHID only for initialisation, more annotated clinical scans (especially odontomas), and nnU-Net with more GPU time.
 
 
 \chapter{Conclusion and future work}
 \label{chapter:concl}
 
-Try to emphasise the strengths and the weaknesses of your approach.
-What are the major shortcomings of your current method? For each shortcoming, propose additions or enhancements that would help overcome it. 
+We built a decision-support system for jaw lesions on CBCT: a web application with asynchronous processing and an AI module made of a segmentation model, which locates and outlines the lesion, and a classifier, which proposes its type.
 
-Briefly summarize the important results and conclusions presented in the paper. 
+For segmentation, a 3D U-Net reaches a Dice of $0.664 \pm 0.047$ on the public DOLCHID dataset and finds the lesion in 85.5\% of the scans, to our knowledge the first reported segmentation baseline on this dataset. On a clinical dataset of 115 scans from several scanners, the same method reaches only $0.284 \pm 0.040$. Transfer learning from the DOLCHID model, a Dice + focal loss, stronger augmentation and a cosine learning-rate schedule raise it to $0.360 \pm 0.073$ and almost double the Dice of the small lesions. Larger or different architectures (SegResNet, SwinUNETR) and post-processing did not help, so the final U-Net, small and fast enough to run on a CPU, was chosen for the application.
 
+\textbf{Strengths:} the same evaluation protocol for all experiments (5-fold cross-validation, folds grouped by patient), several criteria (performance, size and speed, explainability), and a model that can run in the application without a GPU.
+
+\textbf{Weaknesses and possible solutions:}
 \begin{itemize}
-	\item What are the most important points illustrated by your work? 
-	\item How will your results improve future research and applications in the area? 
+	\item the reduced 1.2 mm resolution loses the borders of small lesions: a second, high-resolution model applied only around the detected lesion;
+	\item few annotated clinical scans and very few odontomas: more annotations from the clinical partner, and training on DOLCHID and clinical scans together;
+	\item no comparison with nnU-Net on the same data: training it when more GPU time is available;
+	\item no external test set: a validation on scans from another clinic.
 \end{itemize}
 
-
-\chapter{Latex examples}
-
-Item example: 
-
-\begin{itemize}
-	\item content of item1
- 	\item content of item2
- 	\item content of item3
-\end{itemize}
-
-
-
-Figure example 
-
-$\ldots$ (see Figure \ref{swarmsize})
-
-\begin{figure}[htbp]
-	\centerline{\includegraphics{Fig/FitEvol.eps}}  
-	\caption{The evolution of the swarm size during the GA generations. This results were obtained for the $f_2$ test function with 5 dimensions.}
-	\label{swarmsize}
-\end{figure}
-
-
-Table example: (see Table \ref{tab3PSO})
-
-
-\begin{table}[htbp]
-	\caption{The parameters of the PSO algorithm (the micro level algorithm) used to compute the fitness of a GA chromosome.}
-	\label{tab3PSO}
-		\begin{center}
-			\begin{tabular}{p{220pt}c}
-
-				\textbf{Parameter}& \textbf{Value} \\
-				\hline\hline
- 				Number of generations& 50 \\
- 				Number of function evaluations/generation& 10 \\
- 				Number of dimensions of the function to be optimized& 5 \\
- 				Learning factor $c_{1}$& 2 \\
- 				Learning factor $c_{2}$ & 1.8\\
- 				Inertia weight& 0.5 + $\frac{rand()}{2}$\\
-		
-			\end{tabular}
-		\end{center}
-\end{table}
-
-Algorithm example 
-
-$\ldots$ (see Algorithm \ref{NGalg}).
-
-
-\algsetup{indent=1em, linenosize=\footnotesize}
-
-\begin{algorithm}
-	\caption{SGA - Spin based Genetic AQlgorithm}
-	\label{NGalg}
-		\begin{algorithmic}
-
-
-			\STATE \textbf{BEGIN}
-  		\STATE @ Randomly create the initial GA population.
-  		\STATE @ Compute the fitness of each individual.
-  		\FOR{i=1 TO NoOfGenerations}
-  			\FOR{j=1 TO PopulationSize}
-  				\STATE p $\leftarrow$ RandomlySelectParticleFromGrid();
-  				\STATE n $\leftarrow$ RandomlySelectParticleFromNeighbors(p);
-  				\STATE @ Crossover(p, n, off);
-  				\STATE @ Compute energy $\Delta H$
-  				\IF {$\Delta H$ satisfy the Ising condition}
-  					\STATE @ Replace(p,off);
-  				\ENDIF
-  			\ENDFOR
-  		\ENDFOR
-  		\STATE \textbf{END}
-\end{algorithmic}
-\end{algorithm}
+% TODO (Codrin): conclusions for the classification model.
 
 
 \begin{thebibliography}{9}
@@ -588,9 +1025,32 @@ $\ldots$ (see Algorithm \ref{NGalg}).
 
 \bibitem{huang2025dolchid} Z. Huang et al., Dental Odontogenic Lesion CBCT and Histopathology Integrated Dataset (DOLCHID), figshare, 2025. DOI 10.6084/m9.figshare.30156622.
 
+\bibitem{he2016resnet} K. He, X. Zhang, S. Ren, J. Sun, Deep residual learning for image recognition, CVPR 2016, 770-778. arXiv 1512.03385.
+
+\bibitem{chen2019med3d} S. Chen, K. Ma, Y. Zheng, Med3D: Transfer learning for 3D medical image analysis, arXiv 1904.00625, 2019.
+
 \bibitem{cicek2016unet3d} \"O. \c{C}i\c{c}ek, A. Abdulkadir, S. S. Lienkamp, T. Brox, O. Ronneberger, 3D U-Net: Learning dense volumetric segmentation from sparse annotation, MICCAI 2016, LNCS 9901, 424-432. arXiv 1606.06650.
 
 \bibitem{cardoso2022monai} M. J. Cardoso et al., MONAI: An open-source framework for deep learning in healthcare, arXiv 2211.02701, 2022.
+
+
+\bibitem{salehi2017tversky} S. S. M. Salehi, D. Erdogmus, A. Gholipour, Tversky loss function for image segmentation using 3D fully convolutional deep networks, MLMI 2017, LNCS 10541, 379-387. arXiv 1706.05721.
+
+\bibitem{lin2017focal} T.-Y. Lin, P. Goyal, R. Girshick, K. He, P. Doll\'ar, Focal loss for dense object detection, ICCV 2017, 2980-2988. arXiv 1708.02002.
+
+\bibitem{loshchilov2017sgdr} I. Loshchilov, F. Hutter, SGDR: Stochastic gradient descent with warm restarts, ICLR 2017. arXiv 1608.03983.
+
+\bibitem{myronenko2019segresnet} A. Myronenko, 3D MRI brain tumor segmentation using autoencoder regularization, BrainLes 2018, LNCS 11384, 311-320, 2019. arXiv 1810.11654.
+
+\bibitem{hatamizadeh2022swinunetr} A. Hatamizadeh, V. Nath, Y. Tang, D. Yang, H. R. Roth, D. Xu, Swin UNETR: Swin Transformers for semantic segmentation of brain tumors in MRI images, BrainLes 2021, LNCS 12962, 272-284, 2022. arXiv 2201.01266.
+
+\bibitem{tang2022selfsupervised} Y. Tang, D. Yang, W. Li, H. R. Roth, B. Landman, D. Xu, V. Nath, A. Hatamizadeh, Self-supervised pre-training of Swin Transformers for 3D medical image analysis, CVPR 2022, 20730-20740. arXiv 2111.14791.
+
+\bibitem{selvaraju2017gradcam} R. R. Selvaraju, M. Cogswell, A. Das, R. Vedantam, D. Parikh, D. Batra, Grad-CAM: Visual explanations from deep networks via gradient-based localization, ICCV 2017, 618-626. arXiv 1610.02391.
+
+\bibitem{isensee2021nnunet} F. Isensee, P. F. Jaeger, S. A. A. Kohl, J. Petersen, K. H. Maier-Hein, nnU-Net: a self-configuring method for deep learning-based biomedical image segmentation, Nature Methods, 18, 203-211, 2021.
+
+\bibitem{tan2025umamba2} Z. Q. Tan, X. Zhu, O. Addison, Y. Li, U-Mamba2: Scaling state space models for dental anatomy segmentation in CBCT, ODIN 2025 (MICCAI 2025 workshop), LNCS 16473, 122-132, 2025. arXiv 2509.12069.
 
 \end{thebibliography}
 
