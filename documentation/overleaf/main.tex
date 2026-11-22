@@ -248,6 +248,19 @@ The classifiers do not need the whole jaw, since the relevant information is in 
 
 \paragraph{Training.} The network is trained with the cross-entropy loss. For a case whose true class has predicted probability $p$, the loss is $-\ln p$, so confident wrong predictions are heavily penalized. We use the AdamW optimizer with a batch size of 8. A first experiment without any regularization reached a training accuracy of more than 95\% while the validation accuracy stayed around 45\%, a clear sign of overfitting in this small dataset. We therefore investigate measures against it, one at a time: data augmentation on the training crops only (random flips, small random shifts, brightness changes and noise), class-weighted loss to counter the imbalance between classes (92, 72, 54 and 44 cases), and a shorter training schedule.
 
+\subsubsection{Improvements over the baseline}
+\label{section:clsImprovements}
+ 
+The first version of the classifier (pretrained ResNet-18, $64^3$ crops from DOLCHID only, no augmentation) memorised the training scans: the training accuracy reached 96\%, while the validation accuracy stayed between 42\% and 53\% (macro-F1 0.35 on fold 0). The final version differs in the following ways:
+\begin{enumerate}
+	\item \textbf{Augmentation} of the training crops: left-right flip, random shifts of up to 4 voxels and brightness changes of $\pm 10\%$. Only the left-right flip is used because flipping the other axes produces jaws that are upside down or back to front, which never occur. The vertical direction is also the clue that separates a dentigerous cyst (around the crown of a tooth) from a radicular cyst (at the tip of a root), the two classes that are confused most often.
+	\item \textbf{Loss and optimisation:} class weights inversely proportional to the class frequencies, label smoothing of 0.05, and a cosine decay of the learning rate to 1\% of its initial value.
+	\item \textbf{More data:} the single-lesion clinical scans of the four classes were added to DOLCHID.
+	\item \textbf{Higher resolution:} $96^3$ crops (0.63~mm per voxel) instead of $64^3$ (0.94~mm).
+	\item \textbf{Test-time augmentation:} the prediction is the average of the probabilities of the crop and of its left-right flipped copy.
+\end{enumerate}
+These changes were introduced together, so the contribution of each one was not measured separately.
+
 \paragraph{Cross-validation.} The 262 cases are split into five stratified folds. Each fold serves once as the test set while the model is trained on the other four, i.e.\ about 210 training and 52 test cases. Reporting the mean and standard deviation over folds gives a more reliable estimate than a single split, which would be dominated by chance when each class has only a handful of test cases. The result of a fold is the model after the last epoch; the epoch is never chosen by looking at test performance, which would inflate the scores.
 
 \paragraph{Metrics.} Plain accuracy is misleading with unequal classes, since always predicting the largest class (KCOT) already gives about 35\%. We therefore report the macro-averaged F1 score and the balanced accuracy (mean recall per class), the one-vs-rest AUC, and the confusion matrix.
@@ -572,6 +585,36 @@ The other architectures (SegResNet, SwinUNETR) are trained on fold 0 only, becau
 	\end{center}
 \end{table}
 
+\subsubsection{Classification}
+ 
+\textbf{Criteria.} The classifier is evaluated on the scans of the test fold with: macro-averaged F1 score (the mean of the F1 scores of the four classes), balanced accuracy (the mean recall of the four classes), accuracy, the one-vs-rest area under the ROC curve (AUC) and the confusion matrix. Plain accuracy is not used as the main criterion because the classes are unequal: always predicting the largest class (KCOT) would already be correct for about 29\% of the scans.
+ 
+\textbf{Hypotheses.} (H1) A 3D ResNet-18 pretrained on medical images (MedicalNet) and fine-tuned on lesion-centred crops distinguishes the four lesion types clearly better than chance (macro-F1 of about 0.25) and better than the majority-class baseline. (H2) Augmentation, a class-weighted loss and a second dataset reduce the overfitting observed in the first baseline.
+ 
+\textbf{Variables.} Independent: augmentation, loss settings, crop size and the training data (DOLCHID only or DOLCHID and clinical data). Dependent: the metrics above.
+ 
+\textbf{Data split.} The scans of both datasets are split into five folds, stratified by lesion class and by dataset, and grouped by patient (\texttt{StratifiedGroupKFold}, seed 42), so that scans of the same patient are never split between training and test. Each fold is the test set once and the model is trained on the other four (about 72 test and 290 training scans per fold). There is no validation fold: the number of epochs is fixed and the model after the last epoch is evaluated, so the test scans are not used to select an epoch. Results are reported as mean $\pm$ standard deviation over the five folds.
+% TODO: the segmentation text says that DOLCHID uses the shared folds.csv, so that classifier and segmentation have the same test scans. This is not true for the classifier, which uses its own folds over the merged data. Either change that sentence or retrain the classifier on the shared DOLCHID folds.
+ 
+\begin{table}[htbp]
+	\caption{Hyperparameters of the classification model.}
+	\label{tab:clsHyper}
+	\begin{center}
+		\begin{tabular}{p{220pt}l}
+			\textbf{Parameter} & \textbf{Value} \\
+			\hline\hline
+			Input & lesion-centred crop, 60~mm cube, $96^3$ voxels, 1 channel \\
+			Architecture & 3D ResNet-18 (MONAI), 4 outputs \\
+			Initialisation & MedicalNet weights, new output layer \\
+			Loss & cross-entropy, class weights, label smoothing 0.05 \\
+			Optimiser & AdamW, learning rate $10^{-4}$, weight decay 0.01, cosine decay \\
+			Batch size / epochs & 4 / 60 \\
+			Augmentation & left-right flip ($p=0.5$), shift $\pm 4$ voxels, brightness $\pm 10\%$ \\
+			Test-time augmentation & average with the left-right flipped crop \\
+			Model selection & none (model after the last epoch) \\
+		\end{tabular}
+	\end{center}
+\end{table}
 
 \subsection{Data}
 \label{section:data}
@@ -598,6 +641,25 @@ The other architectures (SegResNet, SwinUNETR) are trained on fold 0 only, becau
 \end{table}
 
 \textbf{Clinical dataset.} In stage 3 we also use a clinical dataset provided by the clinical partner of the project (dr. Sorana Eftimie): CBCT examinations of 122 patients with lesions of the mandible (84) or the maxilla (38), segmented by clinicians in 3D Slicer. Each case contains the DICOM examination, the 3D Slicer project with the volumetric segmentation and the lesion labels; some patients have more than one lesion. Most scans come from a Planmeca scanner ($575 \times 575 \times 433$ voxels at 0.4 mm); the others have 0.2--0.42 mm voxels and fields of view between about 100 and 230 mm. The data is used only for this project, kept in private storage, not redistributed and not committed to the repository; cases are identified only by codes.
+
+\textbf{Data for classification.} The classifier uses the DOLCHID scans and the single-lesion clinical scans of the four classes that exist in DOLCHID (Table~\ref{tab:clsData}). Odontomas and the scans with several lesions are left out, and the clinical scans have a different scanner, voxel size and field of view than DOLCHID, so the two sources are always reported separately as well as together.
+ 
+\begin{table}[htbp]
+	\caption{Scans used for classification.}
+	\label{tab:clsData}
+	\begin{center}
+		\begin{tabular}{lccc}
+			\textbf{Class} & \textbf{DOLCHID} & \textbf{Clinical} & \textbf{Total} \\
+			\hline\hline
+			KCOT & 92 & 14 & 106 \\
+			RC & 54 & 53 & 107 \\
+			AME & 72 & 8 & 80 \\
+			DC & 44 & 24 & 68 \\
+			\hline
+			Total & 262 & 99 & 361 \\
+		\end{tabular}
+	\end{center}
+\end{table}
 
 \textbf{Labels.} The lesion types are ameloblastoma (AME), dentigerous cyst (DC), odontoma, keratocystic odontogenic tumour (KCOT) and radicular cyst. Residual cysts were labelled separately by the clinicians, but they are the same type of lesion and, as indicated by the data provider, are merged with radicular cysts (RC). Compared with DOLCHID, the distribution is reversed: radicular cysts, the smallest lesions, form more than half of the data, and odontoma is a class that does not exist in DOLCHID (Table~\ref{tab:clinicData}).
 
@@ -917,15 +979,15 @@ Per class (Table~\ref{tab:s4Class}), the four main lesion types all improve, ame
 
 \textbf{Explainability.} Figure~\ref{fig:s4Gradcam} shows Grad-CAM for the best, the median and the worst test scan of fold 0. For \texttt{mand\_P23} (Dice 0.78) the predicted outline almost coincides with the expert one and the relevance is concentrated inside the lesion. For \texttt{max\_T29} (Dice 0.26, the median) the relevance is still on the lesion, but the predicted outline leaks out on one side and misses the lower part. For \texttt{mand\_P119} (Dice 0), a small lesion in the anterior mandible that was also missed in stage 3, the relevance is weak and scattered: the model did not find anything suspicious in the image. The regular dot pattern of the maps comes from the half-resolution layer and the transposed convolutions of the decoder, not from the image.
 
+Figure~\ref{fig:clsCurves} shows the training of the final model on fold 0. The training accuracy rises to about 0.83, while the validation accuracy stops improving after about 25 epochs and stays between 0.55 and 0.60. The validation loss reaches its minimum around epoch 30 and then increases again, to a value close to that of a random guess ($\ln 4 \approx 1.39$), while the training loss keeps decreasing. The validation macro-F1 is about 0.55 from epoch 25 onwards. The first baseline reached a macro-F1 of 0.35 on its test fold, so the changes of Section~\ref{section:clsImprovements} improved the result, but the model still overfits.
+% TODO: replace "about" values by the exact numbers of the last epoch from results.csv.
+ 
 \begin{figure}[htbp]
 	\centering
-	\includegraphics[width=0.85\textwidth]{figures/s4_gradcam.png}
-	\caption{Final model, fold 0: the best (top), median and worst (bottom) test scan. Left: CBCT slice; middle: expert mask (red) and prediction (green); right: Grad-CAM relevance (red = high).}
-	\label{fig:s4Gradcam}
+	\includegraphics[width=\textwidth]{figures/cls_curves_fold0.png}
+	\caption{Classification, fold 0: loss, accuracy and validation macro-F1 per epoch. The training accuracy is measured on augmented crops.}
+	\label{fig:clsCurves}
 \end{figure}
-
-
-
 
 \subsection{Discussion}
 \label{section:discussion}
@@ -994,6 +1056,14 @@ The differences between classes follow lesion size (Table \ref{tab:dataStats}). 
 
 \textbf{Next steps (stage 5).} Integrating the final model into the backend, in place of the simulated segmentation, and using the centre of the predicted lesion to crop the region given to the classifier. Further improvements would need more data: training on DOLCHID and clinical scans together instead of using DOLCHID only for initialisation, more annotated clinical scans (especially odontomas), and nnU-Net with more GPU time.
 
+\subsubsection{Classification}
+ 
+The main limit of the classifier is the amount of data: with about 360 scans, a network with millions of parameters fits the training crops (training accuracy 0.83 under augmentation) but generalises only partly (validation accuracy about 0.55). Pretraining and augmentation reduced the problem but did not remove it. With about 72 test scans per fold, and fewer than 20 for the smallest classes, one scan changes the recall of a class by 5 points or more, so differences of a few points between experiments are not significant, and the standard deviation over the folds should be used to judge them.
+ 
+The errors are concentrated between the dentigerous and the radicular cyst, which are both cysts of similar size and appearance, while the keratocystic tumour and the radicular cyst are recognised best.
+% TODO: confirm with the confusion matrix of the final run.
+ 
+Two further limits must be kept in mind. First, the classifier receives a crop centred on the lesion, which was computed from the expert mask. In the application the centre comes from the segmentation model, which finds the lesion in 85.5\% of the DOLCHID scans but only in 56.5\% of the clinical scans, so the end-to-end accuracy will be lower than the one reported here. Second, the two datasets come from different scanners, and a classifier could partly learn to recognise the scanner instead of the lesion; reporting the DOLCHID and clinical scans separately is a first check, but there is no external test set from a third source.
 
 \chapter{Conclusion and future work}
 \label{chapter:concl}
