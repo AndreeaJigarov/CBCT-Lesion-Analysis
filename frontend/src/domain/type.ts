@@ -52,12 +52,6 @@ export type ScanEvent =
   | (EventBase & { event: "scan.completed"; data: { status: "SUCCEEDED"; result_url: string } })
   | (EventBase & { event: "scan.failed"; data: { status: "FAILED"; error: { code: string; message: string } } });
 
-interface ScanData {
-  status: Status; 
-  stage?: Stage | null; 
-  progress?: number; 
-  error?: Error
-}
 
 export interface Batch {
   id: string;
