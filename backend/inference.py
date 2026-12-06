@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 
 WEIGHTS_DIR = Path(os.environ.get("WEIGHTS_DIR", "./weights"))
-SEG_WEIGHTS = WEIGHTS_DIR / "segmentation.pth"
+SEG_WEIGHTS = WEIGHTS_DIR / "segmentation.pt"
 CLS_WEIGHTS = WEIGHTS_DIR / "classification.pth"
 
 # --- segmentation settings ---
