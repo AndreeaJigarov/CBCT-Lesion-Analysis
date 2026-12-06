@@ -30,3 +30,7 @@ storage/
 cbct.db
 __pycache__/
 **/__pycache__/
+
+# WEIGHTS
+**/weights/*.pt
+**/weights/*.pth
