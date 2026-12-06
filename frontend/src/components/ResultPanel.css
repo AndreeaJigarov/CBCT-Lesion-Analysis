@@ -1,0 +1,82 @@
+/* Floats over the top-right corner of the viewer, so the NiiVue canvas keeps its size */
+.result-panel {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  width: 280px;
+  max-width: calc(100% - 24px);
+  max-height: calc(100% - 24px);
+  overflow-y: auto;
+  padding: 12px 14px;
+  color: #e5e7eb;
+  background: rgba(17, 20, 24, 0.92);
+  border: 1px solid #292e35;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.result-head { display: flex; align-items: center; justify-content: space-between; }
+.result-close {
+  padding: 0 6px;
+  color: #929ba7;
+  background: none;
+  border: none;
+  font-size: 16px;
+  cursor: pointer;
+}
+.result-close:hover { color: #fff; }
+
+.result-label { margin-top: 4px; font-size: 16px; font-weight: 600; }
+.result-code {
+  margin-left: 4px;
+  padding: 1px 6px;
+  color: #9fc4fa;
+  background: #1c2a3b;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 400;
+}
+.result-main-prob { margin-top: 2px; color: #929ba7; }
+
+.result-probs { margin: 12px 0 0; padding: 0; list-style: none; }
+.result-probs li {
+  display: grid;
+  grid-template-columns: 40px 1fr 46px;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  color: #929ba7;
+}
+.result-probs li.top { color: #e5e7eb; font-weight: 600; }
+.result-bar { height: 6px; overflow: hidden; background: #20252c; border-radius: 3px; }
+.result-bar span { display: block; height: 100%; background: #4f6f94; border-radius: 3px; }
+.result-probs li.top .result-bar span { background: #9fc4fa; }
+.result-value { text-align: right; }
+
+.result-subtitle { margin-top: 12px; }
+.result-lesions { margin: 4px 0 0; padding-left: 16px; }
+.result-lesions li { margin-bottom: 2px; }
+
+.result-note {
+  margin: 12px 0 0;
+  padding-top: 8px;
+  color: #929ba7;
+  border-top: 1px solid #292e35;
+  font-size: 11px;
+}
+
+.result-toggle {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  padding: 6px 10px;
+  color: #cbd2dc;
+  background: #20252c;
+  border: 1px solid #3a424d;
+  border-radius: 4px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.result-toggle:hover { background: #303741; }

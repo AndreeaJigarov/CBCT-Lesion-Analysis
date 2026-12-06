@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Niivue } from "@niivue/niivue";
 import { fileUrl, getResult, resolveUrl } from "../api/client";
-import type { Scan } from "../domain/type";
+import type { Result, Scan } from "../domain/type";
+import ResultPanel from "./ResultPanel";
 import "./ScanViewer.css";
 
 type VolumeSpec = { url: string; name: string; colormap?: string; opacity?: number };
@@ -22,6 +23,7 @@ export default function ScanViewer({ scan }: { scan: Scan | null }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [mode, setModeState] = useState<ModeKey>("sliceTypeMultiplanar");
+  const [result, setResult] = useState<Result | null>(null);
 
   const scanId = scan?.id;
   const filename = scan?.filename;
@@ -39,7 +41,7 @@ export default function ScanViewer({ scan }: { scan: Scan | null }) {
     })();
   }, []);
 
-  // 2. Load the original volume (plus the mask once the scan has a result).
+  // 2. Load the original volume (plus the mask and the result once the scan is done).
   useEffect(() => {
     const nv = nvRef.current;
     if (!ready || !nv || !scanId || !filename) return;
@@ -48,10 +50,12 @@ export default function ScanViewer({ scan }: { scan: Scan | null }) {
     (async () => {
       setLoading(true);
       setError(null);
+      setResult(null);
       try {
         const volumes: VolumeSpec[] = [{ url: fileUrl(scanId), name: filename }]; // name gives NiiVue the extension
         if (done) {
           const result = await getResult(scanId);
+          if (!cancelled) setResult(result);
           if (result.artifacts.mask_url) {
             volumes.push({ url: resolveUrl(result.artifacts.mask_url), name: "mask.nii.gz", colormap: "red", opacity: 0.5 });
           }
@@ -91,6 +95,7 @@ export default function ScanViewer({ scan }: { scan: Scan | null }) {
         {!scan && <div className="viewer-overlay">Select a scan to view it. Scroll down to upload or pick one.</div>}
         {scan && loading && <div className="viewer-overlay translucent">Loading volume…</div>}
         {scan && error && <div className="viewer-overlay">{error}</div>}
+        {scan && result && !loading && !error && <ResultPanel key={scan.id} result={result} />}
       </div>
     </div>
   );
