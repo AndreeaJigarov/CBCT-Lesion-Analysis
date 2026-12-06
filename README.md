@@ -26,4 +26,7 @@ uvicorn main:app --reload
 
 ### Download the weights
 [Link to weights](backend/weights/readme.md)
+
+>[!INFO] 
+>The meeting with the client took place on the 3'rd of november. It was a one hour meeting where we discussed the project and its requirements. The client provided us with some feedback and suggestions for improvement and informed us that they will provide us with additional data.
  
