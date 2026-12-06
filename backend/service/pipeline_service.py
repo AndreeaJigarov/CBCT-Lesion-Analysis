@@ -2,7 +2,7 @@
 import asyncio
 import inference
 
-from backend import inference
+import inference
 from domain.models import LABELS, STAGES
 from repository import scan_repository as repo
 from service.notification_service import publish

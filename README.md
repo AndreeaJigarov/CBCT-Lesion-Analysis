@@ -23,4 +23,7 @@ uvicorn main:app --reload
 |-------------------|-----------------------------|--------------------------|
 | `VITE_API_URL`    | `http://localhost:8000/api` | Base URL of the REST API |
 | `VITE_STOMP_URL`  | `ws://localhost:8000/ws`    | STOMP WebSocket endpoint |
+
+### Download the weights
+[Link to weights](backend/weights/readme.md)
  

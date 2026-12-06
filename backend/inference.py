@@ -9,8 +9,8 @@ from pathlib import Path
 import numpy as np
 
 WEIGHTS_DIR = Path(os.environ.get("WEIGHTS_DIR", "./weights"))
-SEG_WEIGHTS = WEIGHTS_DIR / "segmentation.pt"
-CLS_WEIGHTS = WEIGHTS_DIR / "classification.pth"
+SEG_WEIGHTS = WEIGHTS_DIR / "segmentation.pth"
+CLS_WEIGHTS = WEIGHTS_DIR / "classification.pt"
 
 # --- segmentation settings ---
 SEG_SPACING_MM = 1.2          # the U-Net works on 1.2 mm isotropic voxels
@@ -63,7 +63,7 @@ def _state_dict(ck):
             if key in ck:
                 sd = ck[key]
                 break
-    return {k.replace("module.", "", 1): v for k, v in sd.items()}
+    return {k.removeprefix("module."): v for k, v in sd.items()}
 
 
 def get_models():
