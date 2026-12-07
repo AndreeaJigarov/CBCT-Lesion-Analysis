@@ -2,7 +2,8 @@
 
 Web interface for an AI decision-support system that analyzes CBCT (Cone Beam CT) scans of odontogenic and maxillofacial lesions.
 
-[![Teaser the video](https://img.youtube.com/vi/GPPdc0lJPeI/maxresdefault.jpg)](https://youtu.be/GPPdc0lJPeI)
+### Teaser video 
+[![Teaser video](https://img.youtube.com/vi/GPPdc0lJPeI/maxresdefault.jpg)](https://youtu.be/GPPdc0lJPeI)
 
 >[!NOTE]
 > We assume that you have npm and python installed
